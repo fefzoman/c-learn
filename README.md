@@ -62,6 +62,17 @@ make c23
 | 18 | [Проект: CLI с dynamic array](lessons/18-project.md) | [project](src/project/main.c), [tests](src/project/test_project.c) |
 | 19 | [Threads, atomics и memory consistency](lessons/19-threads-atomics.md) | [threads](src/19_threads.c), отдельный `make threads` |
 
+Уроки 20–25 дополняют основной маршрут: они рассчитаны на читателя, который уже прошёл уроки 01–19.
+
+| № | Углублённый урок | Практика |
+|---|---|---|
+| 20 | [Численные функции, время и среда процесса](lessons/20-runtime-numerics.md) | UTC-отметка и режим округления |
+| 21 | [Текстовые и двоичные потоки](lessons/21-stream-formats.md) | [Двоичная запись](src/21_binary.c), преобразование разрезанного UTF-8 |
+| 22 | [Вариативные и обобщённые интерфейсы](lessons/22-generic-interfaces.md) | Журнал с местом вызова и `_Generic` |
+| 23 | [Размер во время выполнения и дополнения C23](lessons/23-storage-extensions.md) | Динамическая матрица и фиксированный `enum` |
+| 24 | [Переходы, сигналы и синхронизация](lessons/24-control-concurrency.md) | [Производитель и потребитель](src/24_mailbox.c), публикация release/acquire |
+| 25 | [Стиль, компоненты и диагностика](lessons/25-engineering.md) | Статический анализ и профиль обхода массива |
+
 ```mermaid
 flowchart TD
     A["01–03: модель, типы, expressions"] --> B["04–06: objects, pointers, arrays"]

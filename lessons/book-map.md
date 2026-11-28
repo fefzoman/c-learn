@@ -39,6 +39,17 @@
 | [18: проект](18-project.md) | 6, 8, 10–11 | 10.1; 13.1.1–13.1.2; 14.1; 15.6 |
 | [19: concurrency](19-threads-atomics.md) | Thread storage упоминается в главе 2; отдельный источник — Modern C | 19.2; 20 *Threads*; 21 *Atomic access and memory consistency* |
 
+### Углублённые уроки
+
+| Урок | Effective C, 2nd Edition | Modern C, 3rd Edition |
+|---|---|---|
+| [20: численные функции и среда](20-runtime-numerics.md) | 3: *Floating-Point Representation*; приложение: *IEEE Floating-Point Support* | §§5.3.1, 8.3, 8.6–8.8 |
+| [21: форматы потоков](21-stream-formats.md) | 7: *Character Conversion*; 8: *Stream Orientation*, *Reading Formatted Text Streams*, *Reading from and Writing to Binary Streams* | §§14.2–14.6 |
+| [22: вариативность и выбор по типу](22-generic-interfaces.md) | 9: *Macro Replacement*, *Type-Generic Macros*, *Predefined Macros* | §§17.2–17.5, 18.1.4, 18.1.7, 18.2–18.4 |
+| [23: дополнительные способы хранения](23-storage-extensions.md) | 2: *Variably Modified Types*; 6: *Memory Management*, *Other Dynamically Allocated Storage*; приложение: *Enumeration Types* | §§5.6.5, 5.7.7, 6.1, 13.1, 18.3; приложения B–C |
+| [24: переходы, сигналы и синхронизация](24-control-concurrency.md) | — | §§19.5–19.6, 20.2–20.7, 21.1–21.4 |
+| [25: стиль, компоненты и инструменты](25-engineering.md) | 10: *Coupling and Cohesion*; 11: *Static Analysis*, *Dynamic Analysis* | главы 9–10, §16.4 |
+
 ## Что добавлено сверх первоначального списка
 
 | Дополнительное понятие | Почему нужно для обязательных тем | Где изучается |
@@ -61,13 +72,11 @@
 | Restrict, measurement и algorithmic complexity | Связывают correctness и performance без угадывания optimization | 17–18 |
 | Threads, atomics, data race, happens-before | Не позволяют принять volatile или обычный shared pointer за synchronization | 19; добавлено по Modern C 20–21 |
 
-`_Generic`, C23 type inference, attributes, `_BitInt`, `#embed`, VLA и over-aligned allocation даны как понятия для узнавания и дальнейшего чтения. Полный generic framework, Unicode library, allocator и lock-free container не входят в базовый проект.
-
 ## Короткий маршрут чтения
 
 После уроков 04–08 откройте Effective C главы 2 и 6 на отмеченных sections. После урока 14 прочитайте Modern C §§12.4–12.7: они уточняют, почему корректные bytes ещё не означают корректный typed access. При работе над проектом особенно полезны Effective C глава 10 и Modern C §§10.1, 13.1.2, 15.6. Для concurrency сначала главы 20–21 Modern C, а уже затем эксперименты с memory orders.
 
-На потом: Modern C §§17–18 для сложных macros/generic programming, §19.5 для `setjmp/longjmp`, §19.6 для signal handlers, §§20.5–21.4 для расширенной concurrency. Signals и long jumps не заменяют обычный error return и требуют отдельных правил lifetime и допустимых операций. Также за пределами курса — embedded/MMIO details, SIMD, lock-free memory reclamation и CPython extension API.
+За пределами курса остаются детали встроенных систем и регистров устройств, SIMD, реализация полноценной библиотеки Unicode и распределителя памяти, освобождение памяти в неблокирующих структурах и интерфейс расширений CPython.
 
 ## Дополнительные первичные источники
 

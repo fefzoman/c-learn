@@ -1,6 +1,6 @@
 # 19. Threads, atomics и memory consistency
 
-[Назад](18-project.md) · [Курс](../README.md) · [Глоссарий](glossary.md)
+[Назад](18-project.md) · [Курс](../README.md) · [Глоссарий](glossary.md) · [Далее](20-runtime-numerics.md)
 
 **Цель:** распознавать data race и объяснять, что именно синхронизирует threads. Это дополнительный урок по Modern C, главы 20–21; нужен весь основной путь до урока 18.
 
@@ -71,4 +71,4 @@ Volatile не устраняет data race. Shared fields нужно читат�
 
 </details>
 
-**Книга:** Modern C, §§19.2, 20.1–20.7, 21.1–21.4. Дальше: mutex/condition-variable задача, затем release/acquire proofs; lock-free structures и reclamation требуют отдельного углублённого изучения.
+**Книга:** Modern C, §§19.2, 20.1–20.7, 21.1–21.4. Работающие примеры условной переменной, однократной инициализации и публикации release/acquire — в [уроке 24](24-control-concurrency.md).
