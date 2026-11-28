@@ -1,21 +1,26 @@
+/* Защита от повторной обработки заголовка в одной единице трансляции. */
 #ifndef C_LEARN_INTVEC_H
 #define C_LEARN_INTVEC_H
 
 #include <stdbool.h>
 #include <stddef.h>
 
-/* Owns data. Initialize with {0}. Do not copy an owning IntVec by assignment.
- * Invariant: len <= cap; cap == 0 iff data == NULL.
- * Elements [0, len) are initialized. No pointers into data survive growth. */
+/*
+ * Владеет data: инициализация через {0}, освобождение через intvec_destroy.
+ * Инварианты: len <= cap; cap == 0 тогда и только тогда, когда data == NULL.
+ * Элементы [0, len) инициализированы. Копирование структуры не клонирует блок;
+ * две владеющие копии недопустимы. Указатели на элементы не сохраняют через рост.
+ */
 typedef struct {
     int *data;
     size_t len;
     size_t cap;
 } IntVec;
 
-/* v must point to an initialized valid vector. On failure v is unchanged. */
+/* v — ненулевой указатель на корректный IntVec. При отказе прежнее состояние сохраняется. */
 bool intvec_push(IntVec *v, int value);
-/* Frees data and restores the empty invariant. v must be non-NULL. */
+
+/* v должен быть действителен; возвращает пустое состояние, поэтому повторный destroy разрешён. */
 void intvec_destroy(IntVec *v);
 
 #endif

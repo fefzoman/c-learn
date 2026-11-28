@@ -2,66 +2,70 @@
 
 [Курс](../README.md) · [Карта книг](book-map.md)
 
-Определения краткие; точные ограничения и примеры находятся в связанных уроках.
+В первом столбце сохранены английские термины для поиска в документации. Определения даны на русском; точные ограничения и примеры находятся в связанных уроках.
 
-| English term | Значение | Урок |
+| Английский термин | Русский термин и значение | Урок |
 |---|---|---|
-| abstract machine | Модель исполнения C, чьи требования обязан сохранять compiler | [01](01-model-and-tools.md) |
-| object | Область data storage, способная представлять значения | [04](04-objects-addresses.md) |
-| object representation | Bytes/bits, которыми представлено значение object, включая возможный padding | [02](02-numbers.md), [14](14-undefined-behavior.md) |
-| address | Положение объекта в модели памяти; на обычной ОС — в virtual address space процесса | [04](04-objects-addresses.md) |
-| pointer | Значение pointer type, которое может ссылаться на object/function, быть one-past или null; variable, хранящая его, сама является object | [05](05-pointers.md) |
-| dereference / indirection | Операция `*p`, обозначающая target pointer; её допустимость требует выполнения memory contracts | [05](05-pointers.md) |
-| null pointer | Pointer value, не указывающее на object/function; непригодно для dereference | [05](05-pointers.md) |
-| lvalue | Expression, обозначающее object; modifiable lvalue допускает запись | [05](05-pointers.md) |
-| sizeof | Operator размера в C bytes, возвращающий `size_t` | [04](04-objects-addresses.md) |
-| alignment | Требования к допустимому началу storage object определённого типа | [10](10-struct-layout.md) |
-| padding | Дополнительные bits/bytes object representation, не являющиеся обычными value fields | [02](02-numbers.md), [10](10-struct-layout.md) |
-| endianness | Порядок bytes в representation многобайтового значения | [02](02-numbers.md), [04](04-objects-addresses.md) |
-| two's complement | Representation signed integers через отрицательный вес старшего bit | [02](02-numbers.md) |
-| integer promotions | Приведение малых integer types к `int` либо `unsigned int` по правилам языка | [02](02-numbers.md) |
-| usual arithmetic conversions | Выбор общего arithmetic type для operands операции | [02](02-numbers.md) |
-| overflow / wraparound | Непредставимость mathematical result / modular arithmetic unsigned types | [02](02-numbers.md) |
-| side effect | Изменение state, например запись в object или I/O | [03](03-expressions.md) |
-| sequencing | Гарантии упорядоченности evaluations и side effects | [03](03-expressions.md) |
-| array | Непрерывный набор elements одного типа с bounds, заданными его размером | [06](06-arrays.md) |
-| array decay | Преобразование array expression в pointer на первый element в большинстве contexts | [06](06-arrays.md) |
-| one-past pointer | Допустимая граница сразу после последнего array element; dereference запрещён | [06](06-arrays.md) |
-| pointer arithmetic | Смещение по elements pointed-to type в разрешённых пределах | [06](06-arrays.md) |
-| scope | Область исходного кода, где виден identifier | [07](07-lifetime.md) |
-| storage duration | Категория продолжительности storage: automatic, static, thread, allocated | [07](07-lifetime.md) |
-| object lifetime | Интервал выполнения, когда object существует | [07](07-lifetime.md) |
-| stack | Типичный механизм хранения состояния calls; физически не предписан ISO C | [07](07-lifetime.md) |
-| stack frame | Состояние конкретного function call в обычной модели stack/ABI | [07](07-lifetime.md) |
-| heap | Распространённое название механизма/области dynamic allocation | [07](07-lifetime.md), [08](08-allocation.md) |
-| ownership | Договорённость, кто отвечает за lifetime и освобождение ресурса | [08](08-allocation.md) |
-| borrowed pointer | Временный доступ к чужому object без передачи обязанности его освобождать | [08](08-allocation.md) |
-| dangling pointer | Pointer, target lifetime которого завершился | [08](08-allocation.md) |
-| memory leak | Allocation остаётся живым, но больше не будет освобождён | [08](08-allocation.md) |
-| NUL terminator | Нулевой character, завершающий C string; отличается от null pointer | [09](09-strings.md) |
-| capacity / length | Вместимость storage / число логических elements; для string также нужен terminator | [09](09-strings.md), [18](18-project.md) |
-| struct | Aggregate из именованных members, размещённых в declaration order | [10](10-struct-layout.md) |
-| tagged union | Union storage плюс tag, определяющий используемый variant | [10](10-struct-layout.md) |
-| shallow copy | Копирование pointer values без клонирования их targets | [10](10-struct-layout.md) |
-| compound literal | Unnamed object, задаваемый формой `(Type){initializer}` | [10](10-struct-layout.md) |
-| flexible array member | Последний incomplete array member struct для переменного payload | [10](10-struct-layout.md) |
-| declaration / definition | Сообщение о name/type / определение самой entity, например function body | [12](12-compilation-units.md) |
-| preprocessor | Обработка includes, macros и conditional text до основной translation | [12](12-compilation-units.md) |
-| compilation unit / translation unit | Единица отдельной translation после preprocessing | [12](12-compilation-units.md) |
-| linkage | Правила отождествления declarations одной entity в разных местах | [13](13-linker-abi.md) |
-| linker | Инструмент symbol resolution и объединения object files/libraries | [13](13-linker-abi.md) |
-| relocation | Информация/операция корректировки references при размещении code/data | [13](13-linker-abi.md) |
-| ABI | Binary conventions вызовов, data layout и взаимодействия собранных компонентов | [13](13-linker-abi.md) |
-| opaque type | Type со скрытым определением, используемый клиентом через pointers/API | [13](13-linker-abi.md) |
-| undefined behavior | Поведение, к которому стандарт не предъявляет требований | [14](14-undefined-behavior.md) |
-| effective type | Type, определяющий допустимые способы доступа к stored value по правилам C | [14](14-undefined-behavior.md) |
-| aliasing | Несколько access paths к одному storage | [14](14-undefined-behavior.md) |
-| sanitizer | Runtime instrumentation для обнаружения выбранных классов ошибок | [15](15-debugging.md) |
-| callback | Передаваемая функция, вызываемая другим компонентом | [17](17-callbacks-qualifiers.md) |
-| restrict | Promise об access paths для определённого выполнения block | [17](17-callbacks-qualifiers.md) |
-| volatile | Qualifier особых accesses; не замена interthread synchronization | [17](17-callbacks-qualifiers.md) |
-| invariant | Условие корректного состояния, сохраняемое операциями API | [18](18-project.md) |
-| data race | Неупорядоченные conflicting interthread accesses с non-atomic участием; UB в C | [19](19-threads-atomics.md) |
-| happens-before | Отношение упорядочивания, необходимое для рассуждений о межпоточном доступе | [19](19-threads-atomics.md) |
-| atomic operation | Неделимая операция по правилам atomic type и выбранного memory order | [19](19-threads-atomics.md) |
-| mutex | Примитив взаимного исключения для согласованной защиты critical sections | [19](19-threads-atomics.md) |
+| abstract machine | Абстрактная машина: модель исполнения C, требования которой обязан сохранять компилятор | [01](01-model-and-tools.md) |
+| object | Объект: область памяти для данных, способная представлять значения | [04](04-objects-addresses.md) |
+| object representation | Представление объекта: байты и биты, которыми представлено значение, включая возможное заполнение | [02](02-numbers.md), [14](14-undefined-behavior.md) |
+| address | Адрес: положение объекта в модели памяти; в обычной ОС — в виртуальном адресном пространстве процесса | [04](04-objects-addresses.md) |
+| pointer | Указатель: значение соответствующего типа. Допустимые значения могут ссылаться на объект или функцию, обозначать границу за массивом либо быть нулевыми. Переменная, хранящая указатель, сама является объектом | [05](05-pointers.md) |
+| dereference / indirection | Разыменование: операция `*p`, обозначающая объект по указателю; её допустимость требует соблюдения правил доступа к памяти | [05](05-pointers.md) |
+| null pointer | Нулевой указатель: не указывает на объект или функцию; непригоден для разыменования | [05](05-pointers.md) |
+| lvalue | Выражение, обозначающее объект; изменяемое lvalue допускает запись | [05](05-pointers.md) |
+| sizeof | Оператор размера в байтах C, возвращающий `size_t` | [04](04-objects-addresses.md) |
+| CHAR_BIT | Макрос из `<limits.h>`: число битов в одном байте C, не размер всего типа `int` | [02](02-numbers.md) |
+| INT_MIN / INT_MAX / UINT_MAX | Макросы границ значений `int` и `unsigned int` из `<limits.h>` | [02](02-numbers.md) |
+| size_t / SIZE_MAX | Беззнаковый тип размеров объектов и его максимальное значение; максимум не равен объёму свободной памяти | [02](02-numbers.md), [08](08-allocation.md) |
+| intmax_t / uintmax_t / PRIdMAX | Целые типы для значений всех соответствующих целых типов C17 и макрос формата печати `intmax_t` | [02](02-numbers.md) |
+| alignment | Выравнивание: требования к допустимому началу памяти объекта определённого типа | [10](10-struct-layout.md) |
+| padding | Заполнение: дополнительные биты или байты представления, не являющиеся обычными значащими полями | [02](02-numbers.md), [10](10-struct-layout.md) |
+| endianness | Порядок байтов в представлении многобайтового значения | [02](02-numbers.md), [04](04-objects-addresses.md) |
+| two's complement | Дополнительный код: представление знаковых целых чисел с отрицательным весом старшего значащего бита | [02](02-numbers.md) |
+| integer promotions | Целочисленные продвижения: преобразование малых целых типов в `int` либо `unsigned int` по правилам языка | [02](02-numbers.md) |
+| usual arithmetic conversions | Обычные арифметические преобразования: выбор общего арифметического типа для операндов | [02](02-numbers.md) |
+| overflow / wraparound | Переполнение: непредставимость математического результата; закольцовывание диапазона при беззнаковой арифметике выполняется по модулю | [02](02-numbers.md) |
+| side effect | Побочный эффект: изменение состояния, например запись в объект или ввод-вывод | [03](03-expressions.md) |
+| sequencing | Упорядоченность вычислений и побочных эффектов | [03](03-expressions.md) |
+| array | Массив: непрерывный набор элементов одного типа с границами, заданными его размером | [06](06-arrays.md) |
+| array decay | Преобразование выражения-массива в указатель на первый элемент в большинстве контекстов | [06](06-arrays.md) |
+| one-past pointer | Указатель на границу сразу после последнего элемента массива; разыменование запрещено | [06](06-arrays.md) |
+| pointer arithmetic | Арифметика указателей: смещение по элементам соответствующего типа в разрешённых пределах | [06](06-arrays.md) |
+| scope | Область видимости: участок исходного кода, где виден идентификатор | [07](07-lifetime.md) |
+| storage duration | Продолжительность хранения: автоматическая, статическая, потоковая или динамическая | [07](07-lifetime.md) |
+| object lifetime | Время жизни объекта: интервал выполнения, когда объект существует | [07](07-lifetime.md) |
+| stack | Стек: типичный механизм хранения состояния вызовов; физически не предписан ISO C | [07](07-lifetime.md) |
+| stack frame | Кадр стека: состояние конкретного вызова функции в обычной модели стека и ABI | [07](07-lifetime.md) |
+| heap | Куча: распространённое название механизма или области динамического выделения памяти | [07](07-lifetime.md), [08](08-allocation.md) |
+| ownership | Владение: договорённость, кто отвечает за время жизни и освобождение ресурса | [08](08-allocation.md) |
+| borrowed pointer | Заимствованный указатель: временный доступ к чужому объекту без передачи обязанности его освобождать | [08](08-allocation.md) |
+| dangling pointer | Висячий указатель: указатель на объект, время жизни которого завершилось | [08](08-allocation.md) |
+| memory leak | Утечка памяти: выделенный блок остаётся живым, но больше не будет освобождён | [08](08-allocation.md) |
+| NUL terminator | Завершающий нулевой символ строки C; отличается от нулевого указателя | [09](09-strings.md) |
+| capacity / length | Ёмкость и длина: вместимость памяти и число логических элементов; для строки также нужен завершающий ноль | [09](09-strings.md), [18](18-project.md) |
+| struct | Структура: составной объект из именованных полей, размещённых в порядке объявления | [10](10-struct-layout.md) |
+| tagged union | Объединение с меткой: общая память для нескольких вариантов и метка используемого варианта | [10](10-struct-layout.md) |
+| shallow copy | Поверхностная копия: копирование значений указателей без клонирования объектов по их адресам | [10](10-struct-layout.md) |
+| compound literal | Составной литерал: безымянный объект, задаваемый формой `(Type){initializer}` | [10](10-struct-layout.md) |
+| flexible array member | Гибкий элемент-массив: последнее поле структуры в виде массива без указанной длины для переменного объёма данных | [10](10-struct-layout.md) |
+| declaration / definition | Объявление сообщает об имени и типе; определение задаёт саму сущность, например тело функции | [12](12-compilation-units.md) |
+| preprocessor | Препроцессор: обработка включений файлов, макросов и условного текста до основной трансляции | [12](12-compilation-units.md) |
+| compilation unit / translation unit | Единица компиляции или трансляции: единица отдельной обработки после препроцессора | [12](12-compilation-units.md) |
+| linkage | Связывание: правила отождествления объявлений одной сущности в разных местах | [13](13-linker-abi.md) |
+| linker | Компоновщик: инструмент разрешения символов и объединения объектных файлов и библиотек | [13](13-linker-abi.md) |
+| relocation | Перемещение: информация или операция корректировки ссылок при размещении кода и данных | [13](13-linker-abi.md) |
+| ABI | Двоичный интерфейс: соглашения о вызовах, расположении данных и взаимодействии собранных компонентов | [13](13-linker-abi.md) |
+| opaque type | Непрозрачный тип: тип со скрытым определением, используемый клиентом через указатели и функции интерфейса | [13](13-linker-abi.md) |
+| undefined behavior | Неопределённое поведение: стандарт не предъявляет к нему требований | [14](14-undefined-behavior.md) |
+| effective type | Эффективный тип: определяет допустимые способы доступа к хранимому значению по правилам C | [14](14-undefined-behavior.md) |
+| aliasing | Совмещённый доступ: несколько способов обращения к одной памяти | [14](14-undefined-behavior.md) |
+| sanitizer | Санитайзер: добавляемые в программу проверки для обнаружения выбранных классов ошибок при запуске | [15](15-debugging.md) |
+| callback | Функция обратного вызова: передаваемая функция, вызываемая другим компонентом | [17](17-callbacks-qualifiers.md) |
+| restrict | Обязательство о способах доступа к памяти для определённого выполнения блока | [17](17-callbacks-qualifiers.md) |
+| volatile | Квалификатор особых обращений к объекту; не замена межпоточной синхронизации | [17](17-callbacks-qualifiers.md) |
+| invariant | Инвариант: условие корректного состояния, сохраняемое операциями интерфейса | [18](18-project.md) |
+| data race | Гонка данных: неупорядоченные конфликтующие обращения разных потоков с неатомарным участием; неопределённое поведение в C | [19](19-threads-atomics.md) |
+| happens-before | Отношение предшествования, необходимое для рассуждений о межпоточном доступе | [19](19-threads-atomics.md) |
+| atomic operation | Атомарная операция: неделимое действие по правилам атомарного типа и выбранного порядка памяти | [19](19-threads-atomics.md) |
+| mutex | Мьютекс: примитив взаимного исключения для согласованной защиты критических секций | [19](19-threads-atomics.md) |

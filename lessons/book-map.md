@@ -9,35 +9,35 @@
 - Robert C. Seacord, **Effective C, 2nd Edition**: [EPUB](<../books/Seacord Robert - Effective C, 2nd Edition - 2025.epub>), [PDF](<../books/Seacord Robert - Effective C, 2nd Edition - 2025.pdf>).
 - Jens Gustedt, **Modern C, 3rd Edition**: [EPUB](<../books/Gustedt Jens - Modern C, 3rd Edition - 2025.epub>), [PDF](<../books/Gustedt Jens - Modern C, 3rd Edition - 2025.pdf>).
 
-Для составления курса разобраны EPUB containers: оглавления NCX и текст выбранных XHTML sections. Проверены разделы о types, conversions, sequencing, lifetime, allocation, strings, I/O, compilation, effective types, diagnostics, qualifiers и concurrency. Это тематическое чтение выбранных разделов, а не заявление о постраничном прочтении обеих книг. PDF служат альтернативным форматом чтения; pagination между файлами/viewers может различаться.
+Для составления курса разобрано содержимое EPUB: оглавления NCX и текст выбранных разделов XHTML. Проверены разделы о типах, преобразованиях, порядке вычислений, времени жизни, выделении памяти, строках, вводе-выводе, компиляции, эффективных типах, диагностике, квалификаторах и многопоточности. Это тематическое чтение выбранных разделов, а не заявление о постраничном прочтении обеих книг. PDF служат альтернативным форматом чтения; нумерация страниц между файлами и программами просмотра может различаться.
 
-Уроки и практические программы написаны для этого проекта. Они не являются последовательным переводом книг. Сначала выделены зависимости обязательных понятий, затем по оглавлениям найдены пробелы, после чего соответствующие разделы использованы для уточнения объяснений и упражнений. Имена sections оставлены на английском для поиска в reader.
+Уроки и практические программы написаны для этого проекта. Они не являются последовательным переводом книг. Сначала выделены связи между обязательными понятиями, затем по оглавлениям найдены пробелы, после чего соответствующие разделы использованы для уточнения объяснений и упражнений. **Названия разделов книг сохранены на английском**, чтобы их можно было найти в оригинале. Объяснения курса написаны по-русски, английские термины приводятся рядом с определениями и в глоссарии.
 
 ## Навигация по урокам
 
-В колонке Effective C указана глава и характерные section names; в Modern C — номера sections из оглавления third edition. Это точечные маршруты для углубления, а не требование прочитать всё перечисленное перед уроком.
+В колонке Effective C указана глава и названия характерных разделов; в Modern C — номера разделов из оглавления третьего издания. Это точечные маршруты для углубления, а не требование прочитать всё перечисленное перед уроком.
 
 | Урок | Effective C, 2nd Edition | Modern C, 3rd Edition |
 |---|---|---|
 | [01: модель](01-model-and-tools.md) | 1: *Compiling and Running a Program*, *Portability* | 1.2; 5.1 *The abstract state machine* |
 | [02: числа](02-numbers.md) | 3: *Integers*, *Arithmetic Conversion*, *Floating-Point Representation*; 4: *Bitwise Operators* | 4.2; 5.4; 5.7 *Binary representations*; 8.2 |
-| [03: expressions](03-expressions.md) | 4: *Order of Evaluation*; 5: *Control Flow* | 3; 4.6; 7.1; 19.2 *Sequencing* |
-| [04: objects](04-objects-addresses.md) | 2: *Entities*; 4: *sizeof Operator*; 8: *Endian* | 5.1.3; 12.1 *A uniform memory model* |
-| [05: pointers](05-pointers.md) | 2: *Swapping Values*, *Pointer*, *const* | 11.1 *Pointer operations*, включая *Pointer validity* |
-| [06: arrays](06-arrays.md) | 2: *Array*; 4: *Pointer Arithmetic* | 6.1; 11.3 *Pointers and arrays* |
-| [07: lifetime](07-lifetime.md) | 2: *Scope*, *Storage Duration*; 6: *The Heap and Memory Managers* | 13.2 *Storage duration, lifetime, and visibility*; 13.5 |
-| [08: allocation](08-allocation.md) | 6: *Memory Management*, *Memory States* | 13.1.1–13.1.2: varying array size и consistency |
-| [09: strings](09-strings.md) | 7: *Characters and Strings* | 6.1.5; 8.5; 14.3–14.5: extended characters, UTF, conversion |
-| [10: struct](10-struct-layout.md) | 2: *Structure*, *Union*, *Alignment*; 6: *Flexible Array Members* | 5.5; 5.6.4; 6.3–6.4; 12.2; 12.7; 13.1.3 |
-| [11: I/O](11-io-errors.md) | 8: *Input/Output* | 8.1.3; 8.4–8.5; 14.1–14.2; 15.6 *Error checking and cleanup* |
-| [12: compilation](12-compilation-units.md) | 9: *Preprocessor*; 10: *Structuring a Simple Program* | 2.2–2.3; 8.1.1; 10.1–10.2; 17.1 |
-| [13: linker / ABI](13-linker-abi.md) | 10: *Opaque Types*, *Executables*, *Linkage*, *Building the Code* | 10.1; 13.2–13.3; ABI дополнен platform specification и измерением |
-| [14: UB / aliasing](14-undefined-behavior.md) | 1: *Implementation-Defined*, *Unspecified*, *Undefined Behavior*; 4, 6 | 12.4–12.7: pointer conversions, effective types, alignment; 15.1 |
+| [03: выражения](03-expressions.md) | 4: *Order of Evaluation*; 5: *Control Flow* | 3; 4.6; 7.1; 19.2 *Sequencing* |
+| [04: объекты](04-objects-addresses.md) | 2: *Entities*; 4: *sizeof Operator*; 8: *Endian* | 5.1.3; 12.1 *A uniform memory model* |
+| [05: указатели](05-pointers.md) | 2: *Swapping Values*, *Pointer*, *const* | 11.1 *Pointer operations*, включая *Pointer validity* |
+| [06: массивы](06-arrays.md) | 2: *Array*; 4: *Pointer Arithmetic* | 6.1; 11.3 *Pointers and arrays* |
+| [07: время жизни](07-lifetime.md) | 2: *Scope*, *Storage Duration*; 6: *The Heap and Memory Managers* | 13.2 *Storage duration, lifetime, and visibility*; 13.5 |
+| [08: выделение памяти](08-allocation.md) | 6: *Memory Management*, *Memory States* | 13.1.1–13.1.2: изменение размера массива и согласованность выделений |
+| [09: строки](09-strings.md) | 7: *Characters and Strings* | 6.1.5; 8.5; 14.3–14.5: расширенные наборы символов, UTF и преобразования |
+| [10: структуры](10-struct-layout.md) | 2: *Structure*, *Union*, *Alignment*; 6: *Flexible Array Members* | 5.5; 5.6.4; 6.3–6.4; 12.2; 12.7; 13.1.3 |
+| [11: ввод-вывод](11-io-errors.md) | 8: *Input/Output* | 8.1.3; 8.4–8.5; 14.1–14.2; 15.6 *Error checking and cleanup* |
+| [12: компиляция](12-compilation-units.md) | 9: *Preprocessor*; 10: *Structuring a Simple Program* | 2.2–2.3; 8.1.1; 10.1–10.2; 17.1 |
+| [13: компоновщик и ABI](13-linker-abi.md) | 10: *Opaque Types*, *Executables*, *Linkage*, *Building the Code* | 10.1; 13.2–13.3; ABI дополнен спецификацией платформы и измерением |
+| [14: неопределённое поведение](14-undefined-behavior.md) | 1: *Implementation-Defined*, *Unspecified*, *Undefined Behavior*; 4, 6 | 12.4–12.7: преобразования указателей, эффективные типы и выравнивание; 15.1 |
 | [15: диагностика](15-debugging.md) | 11: *Assertions*, *Static Analysis*, *Dynamic Analysis*, *AddressSanitizer* | 8.8; 15; 16.4 *Measurement and inspection* |
-| [16: C23](16-c23.md) | Appendix: *The Fifth Edition of the C Standard (C23)* | 5.6.5; 5.7.7; 8.2; 18.2–18.3; appendices B–C |
-| [17: callbacks](17-callbacks-qualifiers.md) | 2: *Type Qualifiers* | 11.4 *Function pointers*; 16.1–16.4; 18.1.5–18.1.6 |
+| [16: C23](16-c23.md) | Приложение: *The Fifth Edition of the C Standard (C23)* | 5.6.5; 5.7.7; 8.2; 18.2–18.3; приложения B–C |
+| [17: обратные вызовы](17-callbacks-qualifiers.md) | 2: *Type Qualifiers* | 11.4 *Function pointers*; 16.1–16.4; 18.1.5–18.1.6 |
 | [18: проект](18-project.md) | 6, 8, 10–11 | 10.1; 13.1.1–13.1.2; 14.1; 15.6 |
-| [19: concurrency](19-threads-atomics.md) | Thread storage упоминается в главе 2; отдельный источник — Modern C | 19.2; 20 *Threads*; 21 *Atomic access and memory consistency* |
+| [19: многопоточность](19-threads-atomics.md) | Потоковое хранение упоминается в главе 2; отдельный источник — Modern C | 19.2; 20 *Threads*; 21 *Atomic access and memory consistency* |
 
 ### Углублённые уроки
 
@@ -56,35 +56,35 @@
 
 | Дополнительное понятие | Почему нужно для обязательных тем | Где изучается |
 |---|---|---|
-| Abstract machine, implementation-defined / unspecified behavior | Отделяют правила C от случайного наблюдения machine code | 01, 14 |
-| Integer promotions, usual arithmetic conversions, checked arithmetic | Без них легко неверно рассчитать index, allocation size или overflow | 02, 08, 16 |
-| Floating-point model, rounding, bit operations, endianness | Дополняют representation и помогают читать реальный binary code | 02, 04 |
-| Lvalue, pass by value, pointer-to-pointer, const | Объясняют mutation и output parameters без ложной аналогии с Python references | 03–05 |
-| Sequencing, short-circuit evaluation | Нужны, чтобы не получить UB в expression до любого malloc | 03, 14 |
-| Scope / storage duration / linkage | Разделяют видимость имени, lifetime object и связь между units | 07, 12–13 |
-| Ownership, borrowing, failure contracts, realloc invalidation | Делают malloc/free пригодными для реального API | 08, 18 |
-| Strings, capacity, NUL, UTF-8, locale | Основной источник ошибок array bounds и неверной длины | 09, 11 |
-| Padding, semantic equality, serialization | Объясняют, почему sizeof(struct) не задаёт portable file format | 10, 13 |
-| Initialization, typedef, compound literals, tagged union, flexible array member | Дают практические способы выражать typed state и variable payload | 10, 18 |
-| Stream state, EOF, errno, parsing, cleanup | Нужны для программы, принимающей реальные внешние данные | 11, 18 |
-| Header guards, macros, static inline, opaque type | Связывают compilation units с поддерживаемыми API | 12–13 |
-| Effective type, strict aliasing | Объясняют UB, которое не видно по одному address и size | 14; углублено по Modern C §12.6 |
-| Debugger, assertions, sanitizers и regression scenarios | Позволяют исследовать и проверять собственную практику | 15, 18 |
-| Function pointers и context contracts | Основа generic callbacks и library interfaces | 17 |
-| Restrict, measurement и algorithmic complexity | Связывают correctness и performance без угадывания optimization | 17–18 |
-| Threads, atomics, data race, happens-before | Не позволяют принять volatile или обычный shared pointer за synchronization | 19; добавлено по Modern C 20–21 |
+| Абстрактная машина; поведение, определяемое реализацией; неуточнённое поведение | Отделяют правила C от случайного наблюдения машинного кода | 01, 14 |
+| Целочисленные продвижения, арифметические преобразования и проверка переполнения | Без них легко неверно рассчитать индекс или размер выделяемой памяти | 02, 08, 16 |
+| Плавающая точка, округление, битовые операции и порядок байтов | Дополняют представление чисел и помогают читать реальные двоичные данные | 02, 04 |
+| Lvalue, передача по значению, указатель на указатель и const | Объясняют изменение данных и выходные параметры без ложной аналогии со ссылками Python | 03–05 |
+| Упорядоченность и сокращённое вычисление логических выражений | Нужны, чтобы не получить неопределённое поведение ещё до работы с динамической памятью | 03, 14 |
+| Область видимости, продолжительность хранения и связывание | Разделяют видимость имени, время жизни объекта и связь между единицами трансляции | 07, 12–13 |
+| Владение, заимствование, условия отказа и недействительность старых указателей после realloc | Делают malloc/free пригодными для реальных интерфейсов | 08, 18 |
+| Строки, ёмкость, NUL, UTF-8 и локаль | Объясняют частые ошибки границ массива и неверный подсчёт длины | 09, 11 |
+| Заполнение, равенство значений и сериализация | Объясняют, почему размер структуры не задаёт переносимый файловый формат | 10, 13 |
+| Инициализация, typedef, составные литералы, объединение с меткой и гибкий массив | Дают способы выражать состояние разных типов и данные переменного размера | 10, 18 |
+| Состояние потока ввода-вывода, EOF, errno, разбор данных и освобождение ресурсов | Нужны для программы, принимающей реальные внешние данные | 11, 18 |
+| Защита заголовков, макросы, static inline и непрозрачный тип | Связывают единицы трансляции с поддерживаемыми программными интерфейсами | 12–13 |
+| Эффективный тип и правила совмещённого доступа | Объясняют неопределённое поведение, которое не видно по одному адресу и размеру | 14; углублено по Modern C §12.6 |
+| Отладчик, утверждения, санитайзеры и тесты на повторение ошибок | Позволяют исследовать и проверять собственную практику | 15, 18 |
+| Указатели на функции и правила передачи контекста | Основа обратных вызовов и библиотечных интерфейсов | 17 |
+| Restrict, измерения и сложность алгоритмов | Связывают корректность и производительность без угадывания оптимизаций | 17–18 |
+| Потоки выполнения, атомарные операции, гонка данных и отношение предшествования | Не позволяют принять volatile или обычный общий указатель за синхронизацию | 19; добавлено по Modern C 20–21 |
 
 ## Короткий маршрут чтения
 
-После уроков 04–08 откройте Effective C главы 2 и 6 на отмеченных sections. После урока 14 прочитайте Modern C §§12.4–12.7: они уточняют, почему корректные bytes ещё не означают корректный typed access. При работе над проектом особенно полезны Effective C глава 10 и Modern C §§10.1, 13.1.2, 15.6. Для concurrency сначала главы 20–21 Modern C, а уже затем эксперименты с memory orders.
+После уроков 04–08 откройте Effective C главы 2 и 6 на отмеченных разделах. После урока 14 прочитайте Modern C §§12.4–12.7: они уточняют, почему корректные байты ещё не означают корректный доступ через определённый тип. При работе над проектом особенно полезны Effective C глава 10 и Modern C §§10.1, 13.1.2, 15.6. Для многопоточности сначала главы 20–21 Modern C, а уже затем эксперименты с порядками памяти.
 
 За пределами курса остаются детали встроенных систем и регистров устройств, SIMD, реализация полноценной библиотеки Unicode и распределителя памяти, освобождение памяти в неблокирующих структурах и интерфейс расширений CPython.
 
 ## Дополнительные первичные источники
 
-- [WG14 N3096](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf): открытый working draft C23 для точной проверки правил и поиска по именам library functions. Это не финальная опубликованная редакция ISO.
-- [Clang C language status](https://clang.llvm.org/c_status.html): поддержка language features; её нужно отличать от headers/library конкретного SDK.
-- [AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html), [UndefinedBehaviorSanitizer](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html), [ThreadSanitizer](https://clang.llvm.org/docs/ThreadSanitizer.html): официальные flags, ограничения и поддерживаемые проверки.
-- [Arm AAPCS64](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst): пример конкретного ABI с правилами data layout и function calls; не универсальный ABI для всех C platforms.
+- [WG14 N3096](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf): открытый рабочий проект C23 для точной проверки правил и поиска по именам библиотечных функций. Это не окончательная опубликованная редакция ISO.
+- [Поддержка языка C в Clang](https://clang.llvm.org/c_status.html): поддержка возможностей языка; её нужно отличать от доступности заголовков и библиотеки конкретного SDK.
+- [AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html), [UndefinedBehaviorSanitizer](https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html), [ThreadSanitizer](https://clang.llvm.org/docs/ThreadSanitizer.html): официальные параметры, ограничения и поддерживаемые проверки.
+- [Arm AAPCS64](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst): пример конкретного ABI с правилами расположения данных и вызовов функций; не универсальный ABI для всех платформ C.
 
-Проверка runnable examples выполнена локально на macOS arm64, Apple Clang 21. Команды и результаты не являются проверкой всех implementations. Адреса, sizes, padding и assembly намеренно предлагается измерять, а не запоминать как свойства языка.
+Проверка исполняемых примеров выполнена локально на macOS arm64, Apple Clang 21. Команды и результаты не являются проверкой всех реализаций. Адреса, размеры, заполнение и ассемблерный текст намеренно предлагается измерять, а не запоминать как свойства языка.

@@ -4,6 +4,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+/*
+ * Свой макрос не отключается через NDEBUG, в отличие от assert.
+ * #condition превращает аргумент в строку, __LINE__ даёт номер строки вызова;
+ * обратная косая черта продолжает определение макроса на следующей строке.
+ */
 #define CHECK(condition) do { \
     if (!(condition)) { \
         fprintf(stderr, "check failed at line %d: %s\n", __LINE__, #condition); \
@@ -21,6 +26,7 @@ int main(void)
     }
     CHECK(parse_int(" \t-42\n", &value) && value == -42);
     CHECK(parse_int("+0", &value) && value == 0);
+    /* CHAR_BIT — биты в байте C. Числа имеют конечную ширину; буфер учитывает знак и NUL. */
     char buffer[sizeof(int) * CHAR_BIT + 3];
     int written = snprintf(buffer, sizeof buffer, "%d", INT_MIN);
     CHECK(written > 0 && (size_t)written < sizeof buffer);
@@ -28,6 +34,7 @@ int main(void)
     written = snprintf(buffer, sizeof buffer, "%d", INT_MAX);
     CHECK(written > 0 && (size_t)written < sizeof buffer);
     CHECK(parse_int(buffer, &value) && value == INT_MAX);
+    /* Соотношение диапазонов long и int зависит от модели данных платформы, не от Python-подобной длины числа. */
     if (LONG_MAX > INT_MAX) {
         char wider[sizeof(long) * CHAR_BIT + 3];
         written = snprintf(wider, sizeof wider, "%ld", LONG_MAX);

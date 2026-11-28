@@ -1,10 +1,14 @@
+/* Защита заголовка от повторного включения в одну единицу трансляции. */
 #ifndef C_LEARN_PARSE_H
 #define C_LEARN_PARSE_H
 
 #include <stdbool.h>
 
-/* Borrowed NUL-terminated input; optional surrounding whitespace, base 10.
- * text and out must be non-NULL. Failure leaves *out unchanged. */
+/*
+ * text — заимствованная строка с NUL; out — адрес изменяемого int. Оба не NULL.
+ * Допускаются пробельные символы вокруг десятичного числа. При отказе *out не меняется;
+ * функция не владеет входной строкой и не продлевает её время жизни.
+ */
 bool parse_int(const char *text, int *out);
 
 #endif

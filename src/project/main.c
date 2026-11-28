@@ -7,11 +7,14 @@ static int compare_ints(const void *left, const void *right)
 {
     int a = *(const int *)left;
     int b = *(const int *)right;
+    /* В отличие от Python int, a - b могло бы переполниться и вызвать UB. */
     return (a > b) - (a < b);
 }
 
+/* argv — заимствованные строки среды; программа не должна освобождать их через free. */
 int main(int argc, char **argv)
 {
+    /* {0} инициализирует поля по их типам, включая NULL. Обычное присваивание IntVec создало бы лишь поверхностную копию. */
     IntVec values = {0};
     int status = EXIT_FAILURE;
     if (argc < 2) {
@@ -29,6 +32,7 @@ int main(int argc, char **argv)
             goto cleanup;
         }
     }
+    /* Указатель не несёт длину и размер элементов: они передаются библиотеке явно. */
     qsort(values.data, values.len, sizeof values.data[0], compare_ints);
     if (printf("count=%zu min=%d max=%d\n", values.len, values.data[0], values.data[values.len - 1]) < 0) {
         goto cleanup;
@@ -38,10 +42,12 @@ int main(int argc, char **argv)
             goto cleanup;
         }
     }
+    /* Ошибка вывода может проявиться при сбросе буфера и не создаёт автоматического исключения. */
     if (fflush(stdout) == EOF) {
         goto cleanup;
     }
     status = EXIT_SUCCESS;
+/* Память освобождается явно на всех путях; автоматической сборки мусора и выхода через with нет. */
 cleanup:
     intvec_destroy(&values);
     return status;

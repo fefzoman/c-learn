@@ -7,9 +7,10 @@ static bool nonzero(int value)
     return value != 0;
 }
 
+/* int передаётся по значению: меняется копия; удвоенное значение должно помещаться в int. */
 static int doubled(int value)
 {
-    value *= 2; /* Contract in this example: value is small enough. */
+    value *= 2;
     return value;
 }
 
@@ -36,6 +37,10 @@ int main(void)
         puts("unexpected total");
         break;
     }
+    /*
+     * Оба изменения x вынесены в отдельные выражения. В C порядок аргументов
+     * функции не задан; вызов f(x++, ++x) привёл бы к неопределённому поведению.
+     */
     int before = x++;
     int after = ++x;
     printf("before=%d, after=%d, x=%d\n", before, after, x);
