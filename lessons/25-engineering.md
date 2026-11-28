@@ -1,6 +1,6 @@
 # 25. Стиль, границы компонентов и диагностика производительности
 
-[Назад](24-control-concurrency.md) · [Курс](../README.md) · [Карта книг](book-map.md)
+[Назад](24-control-concurrency.md) · [Курс](../README.md) · [Далее](26-recursive-descent.md)
 
 Когда в [проекте из урока 18](18-project.md) появляется новый источник чисел, хороший вопрос не «в какой файл добавить код», а «что должно остаться неизменным». Ответ подсказывает, где провести границу и какую проверку запустить.
 
@@ -96,4 +96,98 @@ perf report --stdio -i build/col.perf
 
 Для perf нужны поддержка ядра и разрешение на сбор выборок. На macOS с полным Xcode откройте Instruments → Time Profiler, запустите `build/profile` с аргументом `col` и раскройте [дерево вызовов](https://developer.apple.com/documentation/Xcode/analyzing-cpu-profiles-with-call-tree-views). Если символы программных функций не видны, проверьте наличие отладочной информации; часть функций может быть встроена оптимизатором. Ищите `col_sum` или его вклад в вызывающий код. Сравните с `row`: в C элементы строки лежат рядом, а соседние элементы столбца разделены целой строкой. Это объясняет возможную разницу, но не обещает конкретного ускорения на всех платформах.
 
-**Книги:** Modern C, главы 9–10 и §16.4; Effective C, главы 10–11, *Coupling and Cohesion*, *Static Analysis*, *Dynamic Analysis*.
+## Что `inline` меняет при компоновке
+
+В [уроке 12](12-compilation-units.md) заголовок с `static inline` давал каждой единице трансляции собственную функцию. Если по интерфейсу нужна **одна внешняя функция** с одним адресом, уберите `static`, но предоставьте одно внешнее определение. Иначе вызов, который не был встроен, или взятие адреса оставит неопределённый внешний символ.
+
+Сохраните эти три файла в `src/exercises/`. В заголовке `score.h`:
+
+~~~c
+#ifndef COURSE_SCORE_H
+#define COURSE_SCORE_H
+
+inline unsigned score(unsigned x) { return x + 1U; }
+
+#endif
+~~~
+
+В `score.c` включите то же тело и объявите функцию с `extern`. Это делает определение внешним в **этой** единице трансляции:
+
+~~~c
+#include "score.h"
+
+extern unsigned score(unsigned x);
+~~~
+
+В `score_main.c` вызовите её обоими способами:
+
+~~~c
+#include "score.h"
+#include <stdlib.h>
+
+int main(void)
+{
+    unsigned (*apply)(unsigned) = score;
+    return score(4) == 5 && apply(10) == 11 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+~~~
+
+~~~sh
+cc -std=c17 -O0 -c src/exercises/score.c -o build/score.o
+cc -std=c17 -O0 -c src/exercises/score_main.c -o build/score_main.o
+nm build/score.o build/score_main.o
+cc build/score_main.o build/score.o -o build/score
+./build/score
+~~~
+
+Ожидайте определение внешнего символа в первом объекте и, в этой сборке, ссылку во втором. Попробуйте скомпоновать только второй объект при `-O0`: обычная сборка Clang/GCC сообщит об отсутствующем символе. Оптимизация может скрыть дефект, но не отменяет требование ISO C об одном внешнем определении. По той же причине не переносите `extern` в общий заголовок: тогда определений может стать несколько. Тело внешней `inline`-версии в заголовке не должно объявлять изменяемые статические или потоковые объекты или ссылаться на имена с внутренним связыванием. Если встраивание не нужно, обычные объявление в `.h` и определение в `.c` проще.
+
+## Что обещают `[[reproducible]]` и `[[unsequenced]]`
+
+Это атрибуты **типа функции** C23; здесь они записаны после списка параметров. Первый обещает, что повторение вызова сразу после первого не изменит его результат или наблюдаемое состояние, и ограничивает наблюдаемые записи. Второй дополнительно предъявляет требования к отсутствию изменяемого внутреннего статического/потокового состояния и к независимости чтений. Эти контракты могут позволить оптимизатору переиспользовать результат или менять порядок вызовов там, где программа не различит разницу. Атрибуты не проверяют контракт автоматически и не делают функцию потокобезопасной.
+
+Сохраните как `src/exercises/function_attrs.c`, соберите `cc -std=c23 src/exercises/function_attrs.c -o build/function_attrs`. Условная компиляция позволяет проверить результаты и на компиляторе, который ещё не реализовал атрибуты.
+
+~~~c
+#include <stdio.h>
+#include <stdlib.h>
+
+#if __has_c_attribute(unsequenced)
+#define UNSEQUENCED [[unsequenced]]
+#else
+#define UNSEQUENCED
+#endif
+
+#if __has_c_attribute(reproducible)
+#define REPRODUCIBLE [[reproducible]]
+#else
+#define REPRODUCIBLE
+#endif
+
+static unsigned next_value(unsigned x) UNSEQUENCED
+{
+    return x + 1U;
+}
+
+static unsigned constant_cached(void) REPRODUCIBLE
+{
+    static unsigned cache;
+    if (cache == 0) {
+        cache = 42;
+    }
+    return cache;
+}
+
+int main(void)
+{
+    printf("unsequenced=%ld reproducible=%ld\n",
+           (long)__has_c_attribute(unsequenced),
+           (long)__has_c_attribute(reproducible));
+    return next_value(41) == 42 && constant_cached() == 42 &&
+           constant_cached() == 42 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+~~~
+
+Сравните функции: первая зависит только от аргумента, вторая в этом однопоточном примере запоминает константу в закрытом изменяемом объекте. Кэш не подходит под более строгий контракт `unsequenced`. Если заменить его на видимый счётчик вызовов, печать или `return ++cache;`, перестанет выполняться и контракт `reproducible`; не запускайте такой вариант с атрибутом. Нулевые числа в строке отчёта означают, что проверена только версия без соответствующего атрибута. Отсутствие разницы в ассемблере не опровергает контракт: оптимизация не обязательна.
+
+**Книги:** Modern C, главы 9–10 и §§16.1–16.4; Effective C, главы 10–11, *Coupling and Cohesion*, *Static Analysis*, *Dynamic Analysis*. **Правила языка:** [проект WG14 N3096, §§6.7.4 и 6.7.12.7](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf).

@@ -48,7 +48,9 @@
 | [22: вариативность и выбор по типу](22-generic-interfaces.md) | 9: *Macro Replacement*, *Type-Generic Macros*, *Predefined Macros* | §§17.2–17.5, 18.1.4, 18.1.7, 18.2–18.4 |
 | [23: дополнительные способы хранения](23-storage-extensions.md) | 2: *Variably Modified Types*; 6: *Memory Management*, *Other Dynamically Allocated Storage*; приложение: *Enumeration Types* | §§5.6.5, 5.7.7, 6.1, 13.1, 18.3; приложения B–C |
 | [24: переходы, сигналы и синхронизация](24-control-concurrency.md) | — | §§19.5–19.6, 20.2–20.7, 21.1–21.4 |
-| [25: стиль, компоненты и инструменты](25-engineering.md) | 10: *Coupling and Cohesion*; 11: *Static Analysis*, *Dynamic Analysis* | главы 9–10, §16.4 |
+| [25: стиль, компоненты и инструменты](25-engineering.md) | 10: *Coupling and Cohesion*; 11: *Static Analysis*, *Dynamic Analysis* | главы 9–10, §§16.1–16.4 |
+| [26: рекурсивный спуск](26-recursive-descent.md) | — | §§19.1–19.4 |
+| [27: жизненный цикл потоков и согласованность](27-thread-lifecycle.md) | — | §§20.3, 20.6–20.7, 21.1–21.4 |
 
 ## Что добавлено сверх первоначального списка
 

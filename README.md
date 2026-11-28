@@ -62,7 +62,7 @@ make c23
 | 18 | [Проект: CLI с dynamic array](lessons/18-project.md) | [project](src/project/main.c), [tests](src/project/test_project.c) |
 | 19 | [Threads, atomics и memory consistency](lessons/19-threads-atomics.md) | [threads](src/19_threads.c), отдельный `make threads` |
 
-Уроки 20–25 дополняют основной маршрут: они рассчитаны на читателя, который уже прошёл уроки 01–19.
+Уроки 20–27 дополняют основной маршрут: они рассчитаны на читателя, который уже прошёл уроки 01–19.
 
 | № | Углублённый урок | Практика |
 |---|---|---|
@@ -72,6 +72,8 @@ make c23
 | 23 | [Размер во время выполнения и дополнения C23](lessons/23-storage-extensions.md) | Динамическая матрица и фиксированный `enum` |
 | 24 | [Переходы, сигналы и синхронизация](lessons/24-control-concurrency.md) | [Производитель и потребитель](src/24_mailbox.c), публикация release/acquire |
 | 25 | [Стиль, компоненты и диагностика](lessons/25-engineering.md) | Статический анализ и профиль обхода массива |
+| 26 | [Рекурсивный спуск](lessons/26-recursive-descent.md) | [Разбор вложенных групп](src/26_groups.c), ошибки и предел глубины |
+| 27 | [Жизненный цикл потоков и согласованность](lessons/27-thread-lifecycle.md) | [Отсоединённые потоки](src/27_detached.c), живучесть и сравнение порядков памяти |
 
 ```mermaid
 flowchart TD
