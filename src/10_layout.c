@@ -1,7 +1,7 @@
 #include <stddef.h>
 #include <stdio.h>
 
-/* Между полями и в конце структуры возможно заполнение для выравнивания; sizeof включает его. */
+/* Alignment can require padding between members and at the end. sizeof includes it. */
 struct Record {
     char tag;
     int count;
@@ -11,7 +11,7 @@ struct Record {
 enum Kind { INTEGER, REAL };
 struct Value {
     enum Kind kind;
-    /* Поля union делят одну память; соответствие поля метке kind язык не проверяет. */
+    /* Union members share storage. C does not enforce that the active member matches kind. */
     union {
         int integer;
         double real;
@@ -21,13 +21,13 @@ struct Value {
 int main(void)
 {
     struct Record a = {.tag = 'A', .count = 42, .code = 7};
-    /* Структура копируется по значению. Поле-указатель копировалось бы как адрес без клонирования данных. */
+    /* Struct assignment copies the value. A pointer member is copied, but the pointed-to object is not. */
     struct Record b = a;
     b.count = 99;
     printf("original=%d, copy=%d\n", a.count, b.count);
-    /* _Alignof — требуемое выравнивание типа в байтах; это не размер объекта. */
+    /* _Alignof gives the required alignment in bytes, not the object size. */
     printf("size=%zu, alignment=%zu\n", sizeof a, _Alignof(struct Record));
-    /* offsetof из stddef.h даёт смещение поля; расположение зависит от ABI и не задаёт переносимый формат файла. */
+    /* offsetof from stddef.h gives a member's offset. Layout depends on the ABI; it does not define a portable file format. */
     printf("offsets: tag=%zu count=%zu code=%zu\n", offsetof(struct Record, tag),
            offsetof(struct Record, count), offsetof(struct Record, code));
     struct Value value = {.kind = REAL, .as.real = 1.5};

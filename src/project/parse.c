@@ -7,22 +7,22 @@
 bool parse_int(const char *text, int *out)
 {
     char *end;
-    /* strtol не бросает исключения; errno нужно сбросить, поскольку успешный вызов не обязан его обнулять. */
+    /* strtol does not throw exceptions. Clear errno because success need not reset it. */
     errno = 0;
-    /* strtol записывает через char ** адрес первого непрочитанного символа; возвращаемый long может быть шире int. */
+    /* strtol stores the address of the first unread character through char **. long can be wider than int. */
     long value = strtol(text, &end, 10);
-    /* ERANGE сообщает выход за диапазон long; границы int проверяются отдельно, до сужающего приведения. */
+    /* ERANGE signals a result outside the long range. Check the int bounds separately before narrowing. */
     if (end == text || errno == ERANGE || value < INT_MIN || value > INT_MAX) {
         return false;
     }
-    /* ctype-функции требуют EOF либо значение unsigned char; отрицательный обычный char недопустим. */
+    /* ctype functions accept EOF or values representable as unsigned char, not negative plain char values. */
     while (isspace((unsigned char)*end)) {
         ++end;
     }
     if (*end != '\0') {
         return false;
     }
-    /* Приведение C само не проверяет диапазон и не бросает исключения; корректность обеспечена проверками выше. */
+    /* The cast does not check the range or throw an exception; the checks above ensure the value fits. */
     *out = (int)value;
     return true;
 }

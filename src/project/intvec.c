@@ -1,12 +1,12 @@
 #include "intvec.h"
-/* SIZE_MAX — предел size_t, а не объём доступной памяти. */
+/* SIZE_MAX is the limit of size_t, not the amount of available memory. */
 #include <stdint.h>
 #include <stdlib.h>
 
 bool intvec_push(IntVec *v, int value)
 {
     if (v->len == v->cap) {
-        /* В C переполнение размера может дать слишком маленький блок; проверяем до умножения. */
+        /* Size wraparound can produce too small an allocation, so check before multiplying. */
         const size_t maximum = SIZE_MAX / sizeof *v->data;
         if (v->cap >= maximum) {
             return false;
@@ -17,12 +17,12 @@ bool intvec_push(IntVec *v, int value)
         } else {
             capacity = v->cap > maximum / 2 ? maximum : v->cap * 2;
         }
-        /* При отказе realloc старый блок жив; временный указатель сохраняет владельца. realloc(NULL, n) работает как malloc(n). */
+        /* On realloc failure the old block survives. A temporary preserves its owner. realloc(NULL, n) acts like malloc(n). */
         int *temporary = realloc(v->data, capacity * sizeof *v->data);
         if (temporary == NULL) {
             return false;
         }
-        /* Успешный realloc делает старые указатели на блок и его элементы недействительными. */
+        /* Successful realloc invalidates old pointers to the block and its elements. */
         v->data = temporary;
         v->cap = capacity;
     }
@@ -34,6 +34,6 @@ bool intvec_push(IntVec *v, int value)
 void intvec_destroy(IntVec *v)
 {
     free(v->data);
-    /* Составной литерал задаёт нулевые значения полей, включая нулевой указатель; это не требование нулевых битов памяти. */
+    /* The compound literal zero-initializes the members, including a null pointer, without requiring all-zero bits. */
     *v = (IntVec){0};
 }

@@ -1,66 +1,66 @@
-# 12. Препроцессор и единицы трансляции
+# 12. Preprocessor and Translation Units
 
-[Назад](11-io-errors.md) · [Курс](../README.md) · [Далее](13-linker-abi.md)
+[Previous](11-io-errors.md) · [Course](../README.md) · [Next](13-linker-abi.md)
 
-**Цель:** разнести интерфейс и реализацию по файлам и понять, что видит компилятор при отдельной сборке.
+**Goal:** Separate the interface from the implementation and understand what the compiler sees in each file.
 
-## От исходного файла к единице трансляции
+## From Source File to Translation Unit
 
-**Единица компиляции (compilation unit)** — распространённое название; в ISO C используется термин **единица трансляции (translation unit)**. Практически это исходный файл после работы препроцессора: с раскрытыми `#include`, макросами и результатами условной компиляции. Два `.c`, включившие один заголовок, остаются двумя разными единицами трансляции.
+**Compilation unit** is a common name; ISO C uses **translation unit**. In practice, it's the source file after preprocessing: after expanding `#include` directives and macros and applying conditional compilation. Two `.c` files that include the same header file remain separate translation units.
 
-`#include` вставляет содержимое заголовка в текущую обработку; он не выполняет инициализацию модуля как Python `import`. Заголовочный файл обычно содержит объявления и определения типов, которые должны знать разные `.c`. Реализацию обычной внешней функции помещают в один `.c`.
+The `#include` directive inserts the contents of the header file into the current compilation; it does not initialize the module in the same way as a Python `import`. A header file typically contains declarations and definitions of types that different `.c` files need to know. The implementation of a standard external function is placed in a single `.c` file.
 
 ```mermaid
 flowchart LR
-    H["counter.h: общий интерфейс"] --> M["main.c после препроцессора"]
-    H --> C["counter.c после препроцессора"]
+    H["counter.h: shared interface"] --> M["main.c after preprocessing"]
+    H --> C["counter.c after preprocessing"]
     M --> MO["modules_main.o"]
     C --> CO["counter.o"]
-    MO --> L["Компоновщик"]
+    MO --> L["Linker"]
     CO --> L
     L --> E["12_modules"]
 ```
 
-**Объявление (declaration)** сообщает об имени и типе. **Определение (definition)** дополнительно определяет сущность: например, задаёт тело функции или выделяет память объекта. `extern unsigned int counter_calls;` объявляет объект, а `unsigned int counter_calls = 0U;` в одном `.c` определяет его. Не помещайте определение внешней изменяемой переменной в заголовок. `int x;` на уровне файла является **предварительным определением (tentative definition)**, а не просто объявлением; переносимость не должна зависеть от исторических расширений компилятора, объединяющих такие определения между файлами.
+**Declarations** specify the name and type. **Definitions** further clarify the entity: for example, they define the function body or allocate memory for the object. `extern unsigned int counter_calls;` declares the object, while `unsigned int counter_calls = 0U;` defines it within a `.c` file. Do not place the definition of an externally declared, modifiable variable in the header file. `int x;` at the file level is a **tentative definition**, not just a declaration; portability should not depend on historical compiler extensions that combine such definitions across files.
 
-## Самодостаточные заголовки и макросы
+## Self-contained Headers and Macros
 
-В [counter.h](../src/modules/counter.h) **защита от повторного включения (header guard)** предотвращает повторную обработку содержимого в пределах одной единицы трансляции. Она не предотвращает дублирование внешнего определения между двумя разными единицами. Заголовок должен быть самодостаточным: сам включать заголовки для типов своего интерфейса. Реализация включает собственный заголовок первым, чтобы компилятор мог проверить согласованность объявления и определения.
+In [counter.h](../src/modules/counter.h), **header guards** prevent the contents from being processed multiple times within a single compilation unit. They do not prevent the duplication of an external definition between two different units. A header file should be self-contained: it should include headers for the types in its interface. The implementation includes its own header file first, so that the compiler can check the consistency of the declaration and definition.
 
-Макросы — подстановка лексических элементов, без обычной проверки параметров функции. Скобки вокруг аргументов и результата помогают с приоритетом операторов, но не предотвращают повторное вычисление аргумента. Макрос вида `SQUARE(x)` с двумя использованиями `x` опасен для `i++`. Небольшую типизированную операцию часто лучше оформить как функцию `static inline`: её аргумент вычисляется один раз, а определение можно поместить в заголовок благодаря внутреннему связыванию.
+Macros are lexical substitutions, without the usual function parameter checking. Parentheses around arguments and the result help with operator precedence, but they do not prevent the re-evaluation of an argument. A macro like `SQUARE(x)` with two uses of `x` is dangerous for `i++`. A small, typed operation is often better expressed as a `static inline` function: its argument is evaluated once, and the definition can be placed in the header file due to internal linkage.
 
-`#if` выбирает текст на этапе препроцессора. `if` задаёт выполнение C-программы. `#ifdef` проверяет существование макроса, а не значение переменной C. Для имён макросов и защиты заголовков выбирайте свой префикс; не занимайте зарезервированные идентификаторы с ведущими подчёркиваниями и имена стандартной библиотеки.
+`#if` selects text at the preprocessor stage. `if` chooses a branch at runtime. `#ifdef` checks for the existence of a macro, not the value of a C variable. For macro names and header protection, choose your own prefix; do not use reserved identifiers with leading underscores or the names of the standard library.
 
-### Проследите контракт через три файла
+### Trace the Contract Across Three Files
 
-В [counter.h](../src/modules/counter.h) компилятор видит тип `counter_next`. В [main.c](../src/modules/main.c) он по этому типу проверяет вызов, не читая [counter.c](../src/modules/counter.c). При сборке `counter.c` тот же заголовок позволяет сравнить тип объявления с типом определения. Если исправить сигнатуру только в заголовке, пересборка реализации обнаружит конфликт. Если заголовок не включён в реализацию или один объектный файл остался старым, вызов и определение могут пройти раздельную проверку по разным контрактам.
+In [counter.h](../src/modules/counter.h), the compiler sees the type of `counter_next`. In [main.c](../src/modules/main.c), it checks the call using this type, without reading [counter.c](../src/modules/counter.c). When compiling `counter.c`, the same header file allows comparison of the declaration type with the definition type. If the signature is only corrected in the header file, recompiling the implementation will detect the conflict. If the header is not included in the implementation or one object file remains old, the call and definition can be checked independently under different contracts.
 
-Поэтому у правил сборки для обоих `.o` в [Makefile](../Makefile) есть зависимость от `counter.h`: изменение общего объявления должно пересобрать и реализацию, и вызывающий код. Защита заголовка отвечает за число включений **при одной компиляции**; зависимость в Makefile — за то, **когда компиляцию повторить**.
+Therefore, the build rules for both `.o` files in the [Makefile](../Makefile) depend on `counter.h`: any changes to the header file must trigger a rebuild of the implementation and the calling code. A header guard controls how often a header’s contents are included **during one compilation**. The dependency in the Makefile specifies **when to repeat the compilation**.
 
-## Практика: увидеть промежуточные результаты
+## Practice: Viewing Intermediate Results
 
-Исходники: [main.c](../src/modules/main.c), [counter.c](../src/modules/counter.c), [counter.h](../src/modules/counter.h).
+Source files: [main.c](../src/modules/main.c), [counter.c](../src/modules/counter.c), [counter.h](../src/modules/counter.h).
 
 ```sh
 make stages
 ./build/12_modules
 ```
 
-`build/main.i` — результат работы препроцессора (`cc -E`), `build/main.s` — ассемблерный текст (`cc -S`), `build/modules_main.o` и `build/counter.o` — объектные файлы (`cc -c`). Последний шаг сборки вызывает `cc` без `-c`, чтобы запустить компоновщик с нужными библиотеками среды выполнения. Ассемблерный текст зависит от целевой архитектуры.
+`build/main.i` – the output of the preprocessor (`cc -E`), `build/main.s` – the assembly text (`cc -S`), `build/modules_main.o` and `build/counter.o` – object files (`cc -c`). The final step of the build process calls `cc` without `-c` to run the linker with the necessary runtime libraries. The assembly text depends on the target architecture.
 
-Ожидаемый вывод: `ids=1,2 calls=2`. В [Makefile](../Makefile) заголовки перечислены как зависимости: изменение интерфейса должно пересобрать зависящие `.o`. Простая команда `cc *.c` для всего проекта здесь неверна, потому что учебные программы имеют разные `main`.
+Expected output: `ids=1,2 calls=2`. In the [Makefile](../Makefile), the headers are listed as dependencies: any changes to the interface should recompile the dependent `.o` files. The simple command `cc *.c` for the entire project is incorrect because the example programs have different `main` functions.
 
-## Упражнения
+## Exercises
 
-1. Найдите объявление `counter_next` в `.i` и объясните, почему тело функции из `counter.c` туда не попало.
-2. Добавьте `counter_reset` через заголовок и реализацию; вызовите из `main`, проверьте значение счётчика после сброса.
-3. Объясните, почему два `#include "counter.h"` в примере не дают повторного определения.
+1. Find the declaration of `counter_next` in the `.i` file and explain why the body of the function from `counter.c` is not included there.
+2. Add `counter_reset` through a header and implementation; call it from `main`, and check the value of the counter after resetting.
+3. Explain why the two `#include "counter.h"` in the example do not result in a duplicate definition.
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-`.i` содержит только включённый текст своей единицы трансляции. Тело другой единицы становится доступным компоновщику как символ в `.o`. Защита заголовка пропускает содержимое лишь при первом включении внутри одной единицы; определение `static inline` не создаёт общий внешний символ, который конфликтовал бы между единицами.
+`.i` contains only the included text of its single translation unit. The body of the other unit becomes available to the linker as a symbol in the `.o` file. A header guard admits the contents only on the first inclusion within a translation unit; the `static inline` definition does not create a common external symbol that would conflict between units.
 
 </details>
 
-**Книги:** Effective C, глава 9 и глава 10, *Structuring a Simple Program*; Modern C, §§2.2–2.3, 8.1.1, 10.1–10.2, 17.1.
+**Further reading:** Effective C, Chapter 9 and Chapter 10, *Structuring a Simple Program*; Modern C, §§2.2–2.3, 8.1.1, 10.1–10.2, 17.1.

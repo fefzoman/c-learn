@@ -1,4 +1,4 @@
-/* НАМЕРЕННОЕ UB. Запуск только по lessons/15-debugging.md; сборка: make ub. */
+/* Intentional undefined behavior. Build with make ub and run only as described in lessons/15-debugging.md. */
 #include <stdlib.h>
 
 int main(int argc, char **argv)
@@ -10,7 +10,7 @@ int main(int argc, char **argv)
     }
     values[0] = 10;
     values[1] = 20;
-    /* При обычном argc=1 читается values[2] за блоком. C не проверит индекс и не выдаст Python IndexError. */
+    /* With the usual argc of 1, values[2] is outside the allocation. C does not check the index or raise IndexError. */
     int result = values[argc + 1];
     free(values);
     return result;

@@ -1,12 +1,12 @@
-# 18. Проект: утилита обработки чисел с динамическим массивом
+# 18. Project: A Number Utility with a Dynamic Array
 
-[Назад](17-callbacks-qualifiers.md) · [Курс](../README.md) · [Далее](19-threads-atomics.md)
+[Previous](17-callbacks-qualifiers.md) · [Course](../README.md) · [Next](19-threads-atomics.md)
 
-**Цель:** объяснить полную программу, затем расширить её без нарушения правил работы с памятью и контрактов интерфейса. Готовая базовая реализация позволяет сверяться с работающим кодом; упражнения выполняйте самостоятельно в `src`.
+**Goal:** Explain how the whole program works, then extend it without breaking its memory or interface contracts. Use the working implementation as a reference; do the exercises yourself in `src`.
 
-## Задача и интерфейс
+## The task and interface
 
-Утилита командной строки (CLI) принимает десятичные целые числа, сортирует их и печатает количество, минимум, максимум и последовательность. Нужен хотя бы один аргумент. При неправильных данных и отказах ресурсов программа возвращает код ошибки и освобождает память. Пробельные символы вокруг одного аргумента разрешены, мусор после числа — нет. В этой версии данные берутся из `argv`; чтение файла — ваше итоговое расширение.
+The command-line utility takes decimal integers, sorts them, and prints the count, minimum, maximum, and sorted sequence. It needs at least one argument. On invalid input or a resource failure, the program returns a failure status and frees its memory. An argument can contain surrounding whitespace but not trailing junk. This version reads from `argv`; adding file input is the final exercise.
 
 ```sh
 make build/18_numbers
@@ -18,74 +18,74 @@ count=5 min=-2 max=10
 -2 0 3 3 10
 ```
 
-`argv` — массив указателей на строки, предоставленный средой. Программа заимствует эти строки; освобождать их как свои выделенные блоки не нужно. `argc` включает первый элемент, обычно обозначающий программу, поэтому данные начинаются с индекса 1.
+`argv` is an array of pointers to strings supplied by the environment. The program borrows the strings; it must not free them as if it had allocated them. `argc` includes the first element, which usually names the program, so the input starts at index 1.
 
-## Модули и контракты
+## Modules and contracts
 
-| Файл | Ответственность |
+| File | Responsibility |
 |---|---|
-| [parse.h](../src/project/parse.h), [parse.c](../src/project/parse.c) | Проверяемое преобразование в `int`; ошибка не меняет выходной параметр |
-| [intvec.h](../src/project/intvec.h), [intvec.c](../src/project/intvec.c) | Владение памятью, рост массива, освобождение |
-| [main.c](../src/project/main.c) | Обработка аргументов, согласование операций, диагностика, сортировка, вывод и освобождение ресурсов |
-| [test_project.c](../src/project/test_project.c) | Граничные случаи разбора и сохранение данных при росте |
+| [parse.h](../src/project/parse.h), [parse.c](../src/project/parse.c) | Checked conversion to `int`. A failure leaves the output parameter unchanged. |
+| [intvec.h](../src/project/intvec.h), [intvec.c](../src/project/intvec.c) | Own, grow, and free the dynamic array. |
+| [main.c](../src/project/main.c) | Handle arguments, coordinate the operations, report errors, sort, print, and clean up. |
+| [test_project.c](../src/project/test_project.c) | Test parsing boundaries and verify that growth preserves the data. |
 
 ```mermaid
 flowchart TD
-    A["argv: заимствованные строки"] --> P["parse_int"]
-    P -->|"корректный int"| V["intvec_push"]
-    V --> H["data: собственный блок в куче"]
-    V --> S["qsort и вывод"]
-    P -->|"ошибка"| C["Освобождение ресурсов"]
-    V -->|"ошибка"| C
+    A["argv: borrowed strings"] --> P["parse_int"]
+    P -->|"valid int"| V["intvec_push"]
+    V --> H["data: owned heap allocation"]
+    V --> S["qsort and output"]
+    P -->|"error"| C["Clean up resources"]
+    V -->|"error"| C
     S --> C
-    C --> D["intvec_destroy: free и пустое состояние"]
+    C --> D["intvec_destroy: free and reset to empty"]
 ```
 
-## Инварианты динамического массива
+## Dynamic array invariants
 
-`IntVec` содержит `data`, `len`, `cap`. Важны одновременно все условия:
+`IntVec` has members `data`, `len`, and `cap`. All of these conditions must hold at once:
 
-- `len <= cap`; элементы `[0, len)` инициализированы.
-- `cap == 0` тогда и только тогда, когда `data == NULL`.
-- Живой выделенный блок вмещает `cap` элементов, вычисление размера не переполнилось.
-- Один владелец вызывает освобождение; поверхностное копирование владеющей структуры запрещено контрактом.
-- Указатели на элементы не сохраняются через потенциальный рост.
+- `len <= cap`, and the elements in `[0, len)` are initialized.
+- `cap == 0` if and only if `data == NULL`.
+- A live allocation holds `cap` elements. Its size calculation did not overflow.
+- One owner is responsible for freeing the allocation. The contract forbids shallow copies of the owning struct.
+- Callers don’t retain element pointers across operations that can grow the array.
 
-При `len == cap` ёмкость растёт примерно вдвое с проверками. Геометрический рост даёт амортизированную сложность добавления O(1) в обычной модели стоимости копирования, хотя конкретное добавление может стоить O(n). Это оценка среднего числа операций на длинной последовательности добавлений, а не гарантия времени каждого вызова. Удвоение и умножение на размер элемента проверяются до выполнения. `realloc` возвращает результат во временный указатель, затем поля обновляются только после успеха. Поэтому отказ сохраняет прежнее состояние массива.
+When `len == cap`, the capacity approximately doubles, subject to range checks. Geometric growth gives amortized O(1) append cost in the usual copying cost model, even though a particular append can cost O(n). That is an average over a long sequence, not a latency guarantee for each call. The code checks both the capacity doubling and the multiplication by the element size before performing them. It stores the result of `realloc` in a temporary pointer and updates the struct only on success. A failure therefore leaves the old state intact.
 
-`intvec_destroy` вызывает `free`, затем присваивание `(IntVec){0}` восстанавливает пустое состояние. Повторный вызов допустим для этого интерфейса. Он не делает уже отданные заимствованные указатели безопасными и не исправляет копии владеющей структуры.
+`intvec_destroy` calls `free`, then restores the empty state by assigning `(IntVec){0}`. This interface allows a repeated destroy. It does not make previously borrowed pointers safe or fix copies of the owning struct.
 
-Интерфейс предполагает ненулевой указатель на правильно инициализированный массив; это **предусловие (precondition)** записано в заголовке. Не каждая функция обязана терпеть произвольно повреждённое состояние. `parse_int` аналогично требует допустимую строку с завершающим нулём и указатель на выходной объект.
+The interface requires a non-null pointer to a correctly initialized array. This **precondition** is written in the header. Not every function has to accept arbitrarily corrupted state. Similarly, `parse_int` requires a valid NUL-terminated string and a pointer to the output object.
 
-### Трассировка: пятое число и ошибка после двух чисел
+### Trace an append and a failed parse
 
-На обычной платформе первый успешный `intvec_push` выделяет место для четырёх элементов и записывает один: `len = 1`, `cap = 4`. Второе, третье и четвёртое добавления не выделяют память. На пятом `len == cap`, поэтому сначала запрашивается место для восьми элементов. При успехе старые четыре значения сохраняются, пятое записывается в `data[4]` и только после этого длина становится равной 5. Если распределитель откажет, функция вернёт ошибку с прежними `data`, `len = 4` и `cap = 4`. Вызывающий код может уничтожить массив тем же способом, что и после успеха.
+On a typical platform, the first successful `intvec_push` allocates space for four elements and stores one: `len = 1`, `cap = 4`. The next three appends do not allocate. On the fifth, `len == cap`, so the function first asks for space for eight elements. On success it retains the first four, stores the fifth in `data[4]`, and only then sets the length to 5. If the allocator fails, the function returns an error with the old `data`, `len = 4`, and `cap = 4`. The caller can destroy the array the same way it would after success.
 
-Для аргументов `3 -2 bad` отказ происходит раньше, внутри `parse_int`: имеющиеся значения не сортируются и не выводятся, а `cleanup` освобождает накопленный блок и сохраняет код неуспеха. С другой стороны, ошибка вывода после сортировки может произойти **после** записи части результата: освобождение памяти и код завершения не отменяют уже выведенный текст. Не обещайте атомарность вывода, если интерфейс её не реализует.
+For arguments `3 -2 bad`, failure occurs earlier, in `parse_int`. The program neither sorts nor prints the values; `cleanup` frees the array and keeps the failure status. An output error after sorting, on the other hand, can happen **after** part of the result has been written. Freeing memory and returning a failure status do not undo that output. Don’t promise all-or-nothing output unless the interface implements it.
 
-## Проверка и её границы
+## Checks and their limits
 
 ```sh
 make check
 make check-sanitize
 ```
 
-Проверяются пустые, неправильные и слишком большие числа, `INT_MIN`/`INT_MAX`, неизменность выходного параметра при отказе, тысяча добавлений через несколько границ роста, сохранность каждого элемента, повторное освобождение и повторное использование. Тесты командной строки проверяют сортировку, дубликаты, отрицательные значения и поведение при ошибке среди аргументов. Последний сценарий выполняет путь освобождения памяти, но проверка кода завершения сама по себе не обнаруживает утечки.
+The C unit tests cover empty, invalid, and out-of-range input, `INT_MIN` and `INT_MAX`, preserving the output parameter on failure, a thousand appends across several growth boundaries, verifying each element, repeated destruction, and reuse. The command-line checks are intended to cover sorting, duplicates, negative values, and invalid arguments. The invalid-argument case enters the cleanup path, but checking the exit status alone does not detect memory leaks. If the Python runner is missing, the C tests can still be built and run directly.
 
-Отказ выделения памяти **не вызывается искусственно** в текущем наборе: соответствующие пути разобраны по коду, но не подтверждены тестом с принудительным отказом. Реальные ошибки ввода-вывода и все ABI платформ тоже не покрываются этим запуском. Если добавите обёртку над распределителем с управляемым отказом, можно проверить сохранение старого массива экспериментально.
+The current tests do not force allocation failures. You can inspect those paths in the code, but that is not the same as testing them. The checks also do not cover real I/O errors or every platform ABI. An allocator wrapper that can deliberately fail would let you test whether the previous array really survives.
 
-## Самостоятельное расширение
+## Extend the project
 
-1. Добавьте `intvec_reserve` и тест сохранения значений после увеличения ёмкости. Не меняйте `len` внутри этой функции.
-2. Добавьте чтение одного целого числа на строку из файла. Выберите документированное ограничение длины строки либо динамический буфер. Различайте EOF, ошибку чтения, слишком длинную строку и неправильное число; закрывайте поток на всех путях.
-3. Добавьте сумму с проверкой переполнения. Проверьте выход за верхнюю и нижнюю границы; не вычисляйте знаковую сумму до проверки диапазона.
-4. Скройте массив за непрозрачным типом, если хотите попрактиковать API и ABI. Сравните удобство явной инициализации и пары функций создания и уничтожения.
+1. Add `intvec_reserve` and test that increasing capacity preserves the values. Do not change `len` in this function.
+2. Read one integer per line from a file. Choose either a documented line length limit or a dynamic buffer. Distinguish EOF, a read error, an overlong line, and an invalid number. Close the stream on every path.
+3. Add an overflow-checked sum. Test both the upper and lower bounds. Do not evaluate the signed sum before checking the range.
+4. To practice the API and ABI aspects, hide the array behind an opaque type. Compare explicit initialization with a pair of create and destroy functions.
 
 <details>
-<summary>Критерий самопроверки</summary>
+<summary>Self-check</summary>
 
-Вы можете объяснить каждый `sizeof`, время жизни каждого указателя, владельца каждого блока, каждое предусловие и путь обработки ошибки. Новые сценарии имеют ожидаемые результаты и коды завершения, существующие проверки проходят, запуск с санитайзерами не сообщает ошибок. Для файлов обязательны случаи: пустой файл, последняя строка без перевода строки, неправильная строка после нескольких правильных и слишком длинная строка.
+You should be able to explain each `sizeof`, every pointer’s lifetime, who owns each allocation, the preconditions, and every error path. Check the expected output and exit status of new cases, keep the existing checks passing, and run with sanitizers. For file input, test an empty file, a final line without a newline, an invalid line after several valid lines, and an overlong line.
 
 </details>
 
-**Книги:** Effective C, главы 6, 8, 10–11; Modern C, §§10.1, 13.1.1–13.1.2, 14.1, 15.6, 16.4. Реализация проекта создана специально для курса.
+**Further reading:** Effective C, chapters 6, 8, 10–11; Modern C, §§10.1, 13.1.1–13.1.2, 14.1, 15.6, 16.4. The project implementation was written for this course.

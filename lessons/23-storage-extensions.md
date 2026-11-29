@@ -1,14 +1,14 @@
-# 23. Размер во время выполнения, выравнивание и дополнения C23
+# 23. Runtime Sizes, Alignment, and C23 Additions
 
-[Назад](22-generic-interfaces.md) · [Курс](../README.md) · [Далее](24-control-concurrency.md)
+[Previous](22-generic-interfaces.md) · [Course](../README.md) · [Next](24-control-concurrency.md)
 
-Для прямоугольной таблицы ширина может стать известной только после запуска. Отдельный вопрос — где живут её элементы: тип с размером времени выполнения не требует выделять сам массив на стеке.
+You might not know the width of a rectangular table until the program starts. Where the elements live is a separate question. A type with a runtime size does not require you to put the array itself on the stack.
 
-## Размер как часть типа
+## Size as part of the type
 
-В объявлении `int a[rows][cols]` с размерами времени выполнения создаётся VLA (variable-length array). Размеры должны быть положительными при вычислении; большой автоматический VLA не даёт проверяемого отказа, как `malloc`. Не создавайте его напрямую из недоверенного значения. В C17 поддержка типов с переменным размером может отсутствовать (`__STDC_NO_VLA__`); в C23 типы с переменным размером обязательны, но автоматические VLA по-прежнему могут не поддерживаться.
+Declaring `int a[rows][cols]` with runtime dimensions creates a variable-length array (VLA). The dimensions must be positive when evaluated. Unlike `malloc`, a large automatic VLA does not give you a failure result you can check. Don’t declare one directly from untrusted input. C17 implementations can omit support for variably modified types (`__STDC_NO_VLA__`). C23 requires variably modified types but still permits implementations to omit automatic VLAs.
 
-В примере память динамическая, а `int (*matrix)[cols]` — указатель на строку известной **во время выполнения** ширины. Это кодирует правильный шаг при `matrix[r][c]` без отдельного массива указателей. Прежде чем вычислять такой тип и выделять память, проверяем произведения. Сохраните как `src/exercises/rows.c`; соберите `cc -std=c17 src/exercises/rows.c -o build/rows` на реализации с поддержкой этих типов.
+In the example, the memory is dynamically allocated. The expression `int (*matrix)[cols]` declares a pointer to a row whose width is known **at runtime**. The type determines the stride of `matrix[r][c]` without a separate array of pointers. Check the products before evaluating the type or allocating memory. Save this as `src/exercises/rows.c` and build it with `cc -std=c17 src/exercises/rows.c -o build/rows` on an implementation that supports these types.
 
 ~~~c
 #include <stdint.h>
@@ -39,20 +39,20 @@ int main(void)
 }
 ~~~
 
-Для реализации C17 без этих типов используйте один динамический массив и индекс `row * cols + col` после тех же проверок размеров и границ. `alloca` — не ISO C: память обычно живёт до возврата из функции, не освобождается через `free`, а исчерпание стека не даёт переносимого способа восстановления. Поэтому она не заменяет проверяемое динамическое выделение.
+On a C17 implementation without variably modified types, allocate a flat array and index it with `row * cols + col` after the same size and bounds checks. The function `alloca` is not ISO C. Its allocation usually lasts until the function returns and is not released with `free`; stack exhaustion gives no portable recovery path. It is not a substitute for checked dynamic allocation.
 
-При `rows = 2` и `cols = 3` нужно шесть элементов. `matrix + 1` пропускает всю первую строку, поэтому `matrix[1][0]` находится на позиции 3 от начала блока. Плоский вариант находит тот же элемент по индексу `1 * 3 + 0`. Но `int **` представлял бы другую раскладку: `matrix[1]` тогда требовало бы прочитать из памяти **указатель** на строку, которого в блоке из шести `int` нет. Размер в типе указателя определяет шаг; способ выделения определяет время жизни памяти. Это независимые решения.
+With `rows = 2` and `cols = 3`, you need six elements. The expression `matrix + 1` skips the first row, so `matrix[1][0]` is at offset 3 from the start of the block. The flat version finds the same element at `1 * 3 + 0`. An `int **` would represent a different layout: evaluating `matrix[1]` would read a row **pointer**, and the block of six `int` elements contains no such pointer. The size in the pointer type determines the stride; the allocation method determines the storage lifetime.
 
-## Подобрать пару выделения и освобождения
+## Matching allocation and deallocation
 
-| Интерфейс | Когда применять | Существенный контракт |
+| Interface | When to use it | Important contract |
 |---|---|---|
-| `aligned_alloc(alignment, bytes)` (ISO C11) | Тип или устройство требует повышенного выравнивания | Выравнивание должно поддерживаться реализацией, размер выбирайте кратным ему. Проверьте NULL; обычный `free` подходит |
-| `reallocarray(p, count, size)` (POSIX.1-2024, не ISO C) | Выделение массива с проверкой произведения | Для ненулевых размеров при отказе прежний блок остаётся жив; используйте временный указатель как в [уроке 08](08-allocation.md). Наличие заголовка и функции проверяйте на целевой платформе |
-| `free_sized(p, bytes)` (C23) | Известен исходный размер запроса к `malloc`, `calloc` или `realloc` | Нужен точный запрошенный размер, а не используемая длина или фактический размер блока. Если не можете его доказать, используйте `free` |
-| `free_aligned_sized(p, alignment, bytes)` (C23) | Известны исходные аргументы `aligned_alloc` | Нужны оба точных значения; не смешивайте два варианта sized free |
+| `aligned_alloc(alignment, bytes)` (ISO C11) | A type or device requires stricter alignment. | Use a supported alignment and a size that is a multiple of it. Check for NULL. Use ordinary `free` to release it. |
+| `reallocarray(p, count, size)` (POSIX.1-2024, not ISO C) | Allocate or resize an array with a checked size product. | For nonzero sizes, failure leaves the old block alive. Use a temporary pointer as in [lesson 08](08-allocation.md). Check that your target provides the declaration and function. |
+| `free_sized(p, bytes)` (C23) | You know the original request size for `malloc`, `calloc`, or `realloc`. | Pass the exact requested size, not the used length or the allocator’s actual block size. If you cannot establish that value, use `free`. |
+| `free_aligned_sized(p, alignment, bytes)` (C23) | You know the original arguments to `aligned_alloc`. | Pass both exact values. Do not mix the two sized-deallocation functions. |
 
-Сохраните как `src/exercises/aligned.c` и соберите `cc -std=c17 src/exercises/aligned.c -o build/aligned` на платформе, поддерживающей выравнивание 64. Пример запрашивает 128 байтов для 65 байтов данных. При расчёте из входного размера сначала проверьте сложение до округления; в `free_aligned_sized` передают 128, а не 65.
+Save this as `src/exercises/aligned.c` and build with `cc -std=c17 src/exercises/aligned.c -o build/aligned` on a platform that supports 64-byte alignment. The example requests 128 bytes for 65 bytes of data. For a size from input, check the addition before rounding up. Pass 128, not 65, to `free_aligned_sized`.
 
 ~~~c
 #include <stdlib.h>
@@ -72,11 +72,11 @@ int main(void)
 }
 ~~~
 
-На платформе с `uintptr_t` и обычным линейным представлением адресов дополнительно проверьте остаток от деления представления адреса на 64.
+On a platform with `uintptr_t` and a conventional linear address representation, also check the remainder when dividing the address representation by 64.
 
-## Фиксированный тип перечисления
+## An enum with a fixed underlying type
 
-В C23 запись `enum Kind : unsigned char { KIND_DATA = 1, KIND_END = 2 };` задаёт базовый тип явно. Проверьте это отдельной сборкой:
+In C23, `enum Kind : unsigned char { KIND_DATA = 1, KIND_END = 2 };` specifies the underlying type explicitly. Try it in a separate build:
 
 ~~~c
 #include <stdlib.h>
@@ -93,8 +93,8 @@ int main(void)
 }
 ~~~
 
-Сохраните как `src/exercises/kind.c` и соберите `cc -std=c23 src/exercises/kind.c -o build/kind`. Значение из файла всё равно проверяют по списку допустимых меток, а формат передачи описывают отдельно, как в [уроке 21](21-stream-formats.md). Фиксированный тип не превращает перечисление в валидатор и не задаёт ABI всей структуры.
+Save this as `src/exercises/kind.c` and build it with `cc -std=c23 src/exercises/kind.c -o build/kind`. Check values read from a file against the allowed tags and define the wire format separately, as in [lesson 21](21-stream-formats.md). A fixed underlying type does not validate enum values or specify the ABI of an entire struct.
 
-Краткие возможности [урока 16](16-c23.md) удобно проверять по одной: соберите `auto width = 9U` рядом с `typeof_unqual(width) copy = width`, а затем используйте `constexpr unsigned bits = 9` как ширину `unsigned _BitInt(bits)`. Проверьте отдельно библиотечную операцию `stdc_count_ones(0x81U)` из `<stdbit.h>` (ожидается 2) и вставку файла через `#embed` в инициализатор массива, сверив его размер с исходным файлом. Проверьте также, предупреждает ли компилятор об игнорировании результата функции с `[[nodiscard]]`; отсутствие предупреждения не делает её контракт необязательным. Синтаксис может работать, даже когда в SDK нет `<stdbit.h>` и sized free; не делайте эти пробы условиями сборки основного курса.
+Try the smaller features from [lesson 16](16-c23.md) one at a time: build `auto width = 9U` alongside `typeof_unqual(width) copy = width`, then use `constexpr unsigned bits = 9` as the width of `unsigned _BitInt(bits)`. Check `stdc_count_ones(0x81U)` from `<stdbit.h>` separately (expect 2). Try bringing a file into an array initializer with `#embed` and compare the array size with the file size. Also see whether the compiler warns about ignoring a result marked `[[nodiscard]]`; no warning does not make the contract optional. The syntax can work even when the SDK lacks `<stdbit.h>` and sized deallocation. Don’t make these probes requirements for the main build.
 
-**Книги:** Effective C, главы 2, 6 и приложение C23; Modern C, §§5.6.5, 5.7.7, 6.1, 13.1, 18.3, приложения B–C. **Спецификация:** [POSIX reallocarray](https://pubs.opengroup.org/onlinepubs/9799919799/functions/reallocarray.html).
+**Further reading:** Effective C, chapters 2 and 6 and the C23 appendix; Modern C, §§5.6.5, 5.7.7, 6.1, 13.1, 18.3, and appendices B–C. **Specification:** [POSIX reallocarray](https://pubs.opengroup.org/onlinepubs/9799919799/functions/reallocarray.html).

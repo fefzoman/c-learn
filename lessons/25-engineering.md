@@ -1,33 +1,33 @@
-# 25. Стиль, границы компонентов и диагностика производительности
+# 25. Style, Component Boundaries, and Performance Diagnostics
 
-[Назад](24-control-concurrency.md) · [Курс](../README.md) · [Далее](26-recursive-descent.md)
+[Previous](24-control-concurrency.md) · [Course](../README.md) · [Next](26-recursive-descent.md)
 
-Когда в [проекте из урока 18](18-project.md) появляется новый источник чисел, хороший вопрос не «в какой файл добавить код», а «что должно остаться неизменным». Ответ подсказывает, где провести границу и какую проверку запустить.
+When you add a source of numbers to the [project from lesson 18](18-project.md), don’t start by asking which file should contain the new code. Ask what must stay unchanged. The answer tells you where the boundary belongs and what to test.
 
-## Стиль служит интерфейсу
+## Style serves the interface
 
-Имена должны отвечать на вопрос читателя. В `parse_int(const char *text, int *out)` назначение аргументов видно из имён, но поведение при отказе видно только из контракта. В [заголовке разбора](../src/project/parse.h) проверьте, что тот говорит о допустимом входе, признаке успеха и выходном объекте. Не дублируйте реализацию в комментарии; запишите то, что вызывающий код обязан знать. Один стиль отступов и скобок во всём модуле облегчает сравнение путей выполнения. Для размеров полезно различать `count` и `bytes`, для флагов — выбирать имена, которые читаются как условия. Имена публичных функций одного компонента группируйте префиксом; сообщения пользователю не смешивайте с контрактом и статусами библиотеки.
+Names should answer the reader’s questions. In `parse_int(const char *text, int *out)`, the names suggest what the parameters do, but only the contract tells you what happens on failure. Read the [parser header](../src/project/parse.h) for accepted input, the success indicator, and the output object. Don’t repeat the implementation in a comment; document what the caller needs to know. Consistent indentation and braces make control paths easier to compare. Distinguish `count` from `bytes`, and name flags so they read like conditions. Use a common prefix for a component’s public functions. Keep user-facing messages separate from library contracts and return statuses.
 
-Связность (cohesion) отвечает за то, решают ли операции компонента одну задачу. Сцепление (coupling) показывает, сколько другим компонентам надо знать о его деталях. [Динамический массив](../src/project/intvec.h) управляет ёмкостью; разборщик не должен знать, как именно она растёт. Если при добавлении файла поменялся алгоритм роста, проверьте, не протекла ли реализация в вызывающий код. Обратная крайность — новый слой только ради переименования одной функции — добавляет сцепление без собственного контракта.
+**Cohesion** asks whether a component’s operations serve one purpose. **Coupling** asks how much other components must know about its details. The [dynamic array](../src/project/intvec.h) manages capacity; the parser does not need to know how it grows. If adding file input changes the growth algorithm, check whether implementation details have leaked to callers. At the other extreme, a layer whose only job is to rename a function adds coupling without a contract of its own.
 
-**Практика.** Нарисуйте путь «строка из файла → число → массив → отчёт». Назовите владельца каждого ресурса и решите, где сообщается номер ошибочной строки. Сверка: номер известен читателю файла; функция разбора отвечает за одну строку, а контейнер — за размещение значения. Для работы всего пути не нужно, чтобы контейнер печатал ошибки или разборщик закрывал файл.
+**Practice:** Draw the path from file line to number to array to report. Name the owner of each resource and decide where to report an invalid line number. The file reader knows the line number, the parser handles one line, and the container stores the value. The container does not need to print errors, and the parser does not need to close the file.
 
-## Статический анализ: подтвердить путь к ошибке
+## Static analysis: confirm the path to an error
 
-[Урок 15](15-debugging.md) показывает наблюдаемое выполнение. Узнайте, какой путь найдёт [Clang Static Analyzer](https://clang.llvm.org/docs/ClangStaticAnalyzer.html) без запуска программы:
+[Lesson 15](15-debugging.md) examines an actual execution. See which path the [Clang Static Analyzer](https://clang.llvm.org/docs/ClangStaticAnalyzer.html) finds without running the program:
 
 ~~~sh
 clang --analyze -std=c17 -Xanalyzer -analyzer-output=text src/unsafe/use_after_free.c
 clang --analyze -std=c17 -Xanalyzer -analyzer-output=text src/project/main.c src/project/parse.c src/project/intvec.c
 ~~~
 
-В первом отчёте найдите выделение, освобождение и последующее обращение. Путь после освобождения нельзя исправить занулением одного из алиасов: исправьте порядок доступа в копии файла и проверьте снова. Во второй команде без специальной настройки анализ идёт отдельно по единицам трансляции; не считайте отсутствие предупреждений доказательством корректности межмодульного контракта. В реальном проекте передавайте те же определения и пути заголовков, что и при сборке. Статический анализ ищет возможный путь, санитайзер показывает случай, достигнутый во время запуска, а тест фиксирует ожидаемое поведение.
+In the first report, find the allocation, deallocation, and later access. Setting one alias to null does not fix a use-after-free. Correct the access order in a copy of the file and check again. The second command analyzes translation units separately unless configured otherwise; no warnings do not prove that a contract across modules is correct. In a real build, give the analyzer the same macro definitions and include paths as the compiler. Static analysis identifies a possible path, a sanitizer reports a path the program actually took, and a test specifies expected behavior.
 
-## Профилирование: сначала измерить, где тратится время
+## Profiling: find where the time goes
 
-Профилировщик по выборкам останавливается в разных точках выполнения и оценивает, какая доля наблюдений приходится на функцию. Он отвечает «где», а не «на сколько быстрее»: для второго ответа сравнивайте длительность повторных запусков на неизменном входе. Сначала убедитесь, что результат одинаков. Не измеряйте вывод по строке на каждой итерации, если хотите сравнить вычисления.
+A sampling profiler observes the program at different points in execution and estimates the fraction of samples attributed to each function. It tells you **where** time went, not **how much faster** one version is. To answer that, compare elapsed times across repeated runs on the same input. Verify that the result is the same first. Don’t measure per-iteration printing when you want to compare computation.
 
-Сохраните пример как `src/exercises/profile.c`. Он выполняет два обхода одинакового массива: по строкам и по столбцам. Разные функции и контрольная сумма упрощают сверку профиля. Размер и число повторов здесь фиксированы для воспроизводимого учебного запуска.
+Save the example as `src/exercises/profile.c`. It traverses the same array by rows and by columns. Separate functions and a checksum make the profiles easier to compare. The size and number of repetitions are fixed for a reproducible exercise.
 
 ~~~c
 #include <inttypes.h>
@@ -79,7 +79,7 @@ int main(int argc, char **argv)
 }
 ~~~
 
-Изменение данных между обходами и использование суммы препятствуют удалению всего вычисления как ненужного; компилятор всё равно вправе перестроить циклы. Сравните результаты и время:
+Changing the data between traversals and using the sum make it harder for the compiler to discard the computation as unused. The compiler may still restructure the loops. Compare results and elapsed times:
 
 ~~~sh
 cc -std=c17 -O2 -g src/exercises/profile.c -o build/profile
@@ -87,22 +87,22 @@ time ./build/profile row
 time ./build/profile col
 ~~~
 
-На Linux с [perf](https://man7.org/linux/man-pages/man1/perf-record.1.html) запишите выборки для одного обхода и откройте отчёт:
+On Linux, use [perf](https://man7.org/linux/man-pages/man1/perf-record.1.html) to record samples for one traversal and open the report:
 
 ~~~sh
 perf record -o build/col.perf -- ./build/profile col
 perf report --stdio -i build/col.perf
 ~~~
 
-Для perf нужны поддержка ядра и разрешение на сбор выборок. На macOS с полным Xcode откройте Instruments → Time Profiler, запустите `build/profile` с аргументом `col` и раскройте [дерево вызовов](https://developer.apple.com/documentation/Xcode/analyzing-cpu-profiles-with-call-tree-views). Если символы программных функций не видны, проверьте наличие отладочной информации; часть функций может быть встроена оптимизатором. Ищите `col_sum` или его вклад в вызывающий код. Сравните с `row`: в C элементы строки лежат рядом, а соседние элементы столбца разделены целой строкой. Это объясняет возможную разницу, но не обещает конкретного ускорения на всех платформах.
+The perf tool needs kernel support and permission to collect samples. On macOS with full Xcode, open Instruments → Time Profiler, run `build/profile` with argument `col`, and expand the [call tree](https://developer.apple.com/documentation/Xcode/analyzing-cpu-profiles-with-call-tree-views). If function symbols are missing, check for debug information; the optimizer may also have inlined some functions. Look for `col_sum` or its contribution to the caller. Compare with `row`: in a C array, elements of a row are adjacent, while adjacent elements of a column are separated by a full row. That explains a possible difference, not a promised speedup on every platform.
 
-Представьте, что в профиле столбцового запуска на обход пришлось 80% выборок, а в построчном — 90%. Из этого не следует, что построчный обход медленнее: 90% от короткого запуска могут быть намного меньше 80% от длинного. Сначала сравните контрольные суммы и длительность нескольких запусков каждого варианта. Затем используйте профиль, чтобы объяснить, где проходило время, и при необходимости проверьте машинный код — компилятор мог изменить порядок операций или встроить функцию. Если разница не отделяется от разброса замеров, измерение не подтверждает ускорение.
+Suppose the traversal accounts for 80% of samples in the column run and 90% in the row run. That does not make row traversal slower: 90% of a short run can be much less than 80% of a long one. First compare checksums and elapsed times for several runs of each version. Then use the profile to explain where the time went. Inspect the generated code if necessary, because the compiler may have reordered operations or inlined a function. If the difference is within measurement variation, the measurements do not show a speedup.
 
-## Что `inline` меняет при компоновке
+## What `inline` changes at link time
 
-В [уроке 12](12-compilation-units.md) заголовок с `static inline` давал каждой единице трансляции собственную функцию. Если по интерфейсу нужна **одна внешняя функция** с одним адресом, уберите `static`, но предоставьте одно внешнее определение. Иначе вызов, который не был встроен, или взятие адреса оставит неопределённый внешний символ.
+In [lesson 12](12-compilation-units.md), a header with `static inline` gave each translation unit its own function. If an interface needs **one external function** with one address, remove `static` but provide one external definition. Otherwise, a call that is not inlined or an expression that takes the function’s address can leave an unresolved external symbol.
 
-Сохраните эти три файла в `src/exercises/`. В заголовке `score.h`:
+Save the next three files under `src/exercises/`. Start with the header `score.h`:
 
 ~~~c
 #ifndef COURSE_SCORE_H
@@ -113,7 +113,7 @@ inline unsigned score(unsigned x) { return x + 1U; }
 #endif
 ~~~
 
-В `score.c` включите то же тело и объявите функцию с `extern`. Это делает определение внешним в **этой** единице трансляции:
+In `score.c`, include the same body and declare the function with `extern`. This makes the definition external in **this** translation unit:
 
 ~~~c
 #include "score.h"
@@ -121,7 +121,7 @@ inline unsigned score(unsigned x) { return x + 1U; }
 extern unsigned score(unsigned x);
 ~~~
 
-В `score_main.c` вызовите её обоими способами:
+In `score_main.c`, call the function both ways:
 
 ~~~c
 #include "score.h"
@@ -142,13 +142,13 @@ cc build/score_main.o build/score.o -o build/score
 ./build/score
 ~~~
 
-Ожидайте определение внешнего символа в первом объекте и, в этой сборке, ссылку во втором. Попробуйте скомпоновать только второй объект при `-O0`: обычная сборка Clang/GCC сообщит об отсутствующем символе. Оптимизация может скрыть дефект, но не отменяет требование ISO C об одном внешнем определении. По той же причине не переносите `extern` в общий заголовок: тогда определений может стать несколько. Тело внешней `inline`-версии в заголовке не должно объявлять изменяемые статические или потоковые объекты или ссылаться на имена с внутренним связыванием. Если встраивание не нужно, обычные объявление в `.h` и определение в `.c` проще.
+Expect the first object to define the external symbol and, in this build, the second object to reference it. Try linking only the second object at `-O0`: a normal Clang or GCC build will report a missing symbol. Optimization may hide the problem, but it does not remove the ISO C requirement for one external definition. Don’t move `extern` to the shared header, either: this could create several definitions. The body of an `inline` definition with external linkage must not declare modifiable static or thread-local objects or refer to names with internal linkage. If you do not need an inline definition, a declaration in the `.h` file and an ordinary definition in the `.c` file are simpler.
 
-## Что обещают `[[reproducible]]` и `[[unsequenced]]`
+## What `[[reproducible]]` and `[[unsequenced]]` promise
 
-Это атрибуты **типа функции** C23; здесь они записаны после списка параметров. Первый обещает, что повторение вызова сразу после первого не изменит его результат или наблюдаемое состояние, и ограничивает наблюдаемые записи. Второй дополнительно предъявляет требования к отсутствию изменяемого внутреннего статического/потокового состояния и к независимости чтений. Эти контракты могут позволить оптимизатору переиспользовать результат или менять порядок вызовов там, где программа не различит разницу. Атрибуты не проверяют контракт автоматически и не делают функцию потокобезопасной.
+These are C23 **function type** attributes and appear here after the parameter list. The first promises that immediately repeating a call won’t change its result or observable state, and it restricts observable writes. The second also restricts mutable internal static or thread-local state and requires that reads meet additional independence rules. These contracts can let an optimizer reuse results or rearrange calls where the program cannot tell the difference. The compiler does not check the contracts automatically, and the attributes do not make a function thread-safe.
 
-Сохраните как `src/exercises/function_attrs.c`, соберите `cc -std=c23 src/exercises/function_attrs.c -o build/function_attrs`. Условная компиляция позволяет проверить результаты и на компиляторе, который ещё не реализовал атрибуты.
+Save this as `src/exercises/function_attrs.c` and build with `cc -std=c23 src/exercises/function_attrs.c -o build/function_attrs`. Conditional compilation lets you check the results even when the compiler does not yet implement the attributes.
 
 ~~~c
 #include <stdio.h>
@@ -190,6 +190,6 @@ int main(void)
 }
 ~~~
 
-Сравните функции: первая зависит только от аргумента, вторая в этом однопоточном примере запоминает константу в закрытом изменяемом объекте. Кэш не подходит под более строгий контракт `unsequenced`. Если заменить его на видимый счётчик вызовов, печать или `return ++cache;`, перестанет выполняться и контракт `reproducible`; не запускайте такой вариант с атрибутом. Нулевые числа в строке отчёта означают, что проверена только версия без соответствующего атрибута. Отсутствие разницы в ассемблере не опровергает контракт: оптимизация не обязательна.
+Compare the functions. The first depends only on its argument. The second, in this single-threaded example, caches a constant in private mutable storage. The cache does not satisfy the stricter `unsequenced` contract. Replacing it with a visible call counter, printing, or `return ++cache;` would also violate `reproducible`. Don’t run those variants with the attribute applied. A zero in the report means that the example checked only the version without that attribute. Identical assembly does not disprove a contract; the compiler is not required to take advantage of it.
 
-**Книги:** Modern C, главы 9–10 и §§16.1–16.4; Effective C, главы 10–11, *Coupling and Cohesion*, *Static Analysis*, *Dynamic Analysis*. **Правила языка:** [проект WG14 N3096, §§6.7.4 и 6.7.12.7](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf).
+**Further reading:** Modern C, chapters 9–10 and §§16.1–16.4; Effective C, chapters 10–11, *Coupling and Cohesion*, *Static Analysis*, and *Dynamic Analysis*. **Language rules:** [WG14 N3096 draft, §§6.7.4 and 6.7.12.7](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf).

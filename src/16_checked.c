@@ -1,18 +1,18 @@
 #include <limits.h>
-/* Заголовок C23: ckd_add/ckd_sub/ckd_mul сообщают переполнение без UB обычной знаковой арифметики. */
+/* The C23 macros ckd_add, ckd_sub, and ckd_mul report overflow without signed arithmetic's undefined behavior. */
 #include <stdckdint.h>
 #include <stdio.h>
 
 int main(void)
 {
     int result = 0;
-    /* Диапазон определяется типом *(&result), то есть int. true означает переполнение, а не успех. */
+    /* The type of *(&result), int, determines the range. true means overflow, not success. */
     if (ckd_add(&result, INT_MAX, 1)) {
         puts("overflow detected");
     } else {
         return 1;
     }
-    /* Результат записывается через указатель; после отказа его нельзя считать точным математическим ответом. */
+    /* The macro writes to the output object; after overflow, do not treat it as the exact mathematical result. */
     if (ckd_mul(&result, 6, 7)) {
         return 1;
     }

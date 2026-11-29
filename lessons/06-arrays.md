@@ -1,48 +1,48 @@
-# 06. Массивы, array decay и арифметика указателей
+# 06. Arrays, Array Decay, and Pointer Arithmetic
 
-[Назад](05-pointers.md) · [Курс](../README.md) · [Далее](07-lifetime.md)
+[Previous](05-pointers.md) · [Course](../README.md) · [Next](07-lifetime.md)
 
-**Цель:** передавать последовательность как указатель и длину, соблюдая границы и правильный шаг между элементами.
+**Goal:** To pass a sequence as a pointer and length, while respecting boundaries and the correct step between elements.
 
-## Массив является объектом
+## An Array is an Object
 
-`int values[3] = {10, 20, 30}` создаёт один массив из трёх непрерывно расположенных элементов `int`. Это не Python `list`: нет автоматического роста, скрытой длины, ссылок на произвольные Python-объекты или проверки индекса при доступе.
+`int values[3] = {10, 20, 30}` creates a single array of three consecutive `int` elements. This is not a Python `list`: there is no automatic growth, hidden length, references to arbitrary Python objects, or index checking when accessing.
 
-В большинстве выражений массив преобразуется в указатель на первый элемент — это **преобразование массива в указатель (array decay)**. Тип и размер самого массива при этом не «изменяются навсегда»; преобразование происходит в конкретном выражении. В важных исключениях преобразования нет: операнд `sizeof`, операнд унарного `&`, строковый литерал при инициализации массива символов. В C23 также есть контексты определения типа через `typeof`, где это преобразование не выполняется.
+In most expressions, an array is converted to a pointer to the first element – this is **array decay**. The type and size of the array itself do not "permanently change"; the conversion only occurs in the specific expression. There are a few exceptions: the `sizeof` operator, the operand of unary `&`, and string literals when initializing an array of characters. Also, in C23, there are contexts where the `typeof` operator is used to define a type, in which case this conversion does not occur.
 
-| Выражение для `int values[3]` | Тип или смысл |
+| Expression for `int values[3]` | Type or Meaning |
 |---|---|
-| `values` в вызове функции | `int *`, указатель на первый элемент |
+| `values` in a function call | `int *`, pointer to the first element |
 | `&values[0]` | `int *` |
-| `&values` | `int (*)[3]`, указатель на весь массив |
-| `sizeof values` | `3 * sizeof(int)` байтов |
-| `sizeof values / sizeof values[0]` | 3, пока `values` действительно массив |
+| `&values` | `int (*)[3]`, pointer to the entire array |
+| `sizeof values` | `3 * sizeof(int)` bytes |
+| `sizeof values / sizeof values[0]` | 3, as long as `values` is actually an array |
 
 ```mermaid
 flowchart LR
     P["int *p = values"] --> A["values[0]: 10"]
     A --- B["values[1]: 20"]
     B --- C["values[2]: 30"]
-    C --- E["За последним элементом: только граница"]
+    C --- E["One past the last element: boundary only"]
 ```
 
-## Параметры функции и длина
+## Function Parameters and Length
 
-В объявлении параметра запись `int a[3]` **корректируется до типа указателя**. Функция не получает копию массива и не узнаёт его длину. `sizeof a` внутри такой функции даст размер указателя. Эта корректировка объявления параметра — отдельное правило, связанное с преобразованием массива при вызове.
+In the declaration of a parameter, the notation `int a[3]` is **adjusted to a pointer type**. The function does not receive a copy of the array and does not know its length. `sizeof a` inside such a function would give the size of the pointer. This modification of the parameter declaration is a separate rule related to array conversion when calling the function.
 
-Удобный контракт: `sum(const int *values, size_t count)`. Вызывающая сторона гарантирует доступность `count` инициализированных элементов, функция гарантирует отсутствие записи через этот указатель. `const` не проверяет границы. В нашем примере вызывающая сторона также гарантирует отсутствие переполнения суммы. Для пустой последовательности можно разрешить `NULL, 0`, если функция не разыменовывает нулевой указатель и не выполняет арифметику над ним.
+A convenient contract: `sum(const int *values, size_t count)`. The caller guarantees that `count` initialized elements are available, and the function promises not to write through the pointer. `const` does not check the boundaries. In our example, the caller also guarantees that intermediate sums fit in `int`. For an empty sequence, it is permissible to use `NULL, 0` if the function does not dereference the null pointer or perform arithmetic on it.
 
-Для `int values[3] = {10, 20, 30};` вызов `sum(values + 1, 2)` передаёт доступ к хвосту и складывает 20 и 30. Вызов `sum(values + 1, 3)` компилятор не обязан отвергать: типы аргументов те же, но при третьем чтении функция разыменует указатель за последним элементом. Если в параметре написать `const int values[static 3]`, это уже обещание вызывающей стороны предоставить доступ как минимум к трём элементам, а не проверка или передача длины. Для срезов переменного размера, в том числе пустых, контракт «указатель + длина» удобнее.
+For `int values[3] = {10, 20, 30};`, the call `sum(values + 1, 2)` accesses the tail and adds 20 and 30. The call `sum(values + 1, 3)` does not necessarily cause a compiler error: the argument types are the same, but when the function reads the third element, it dereferences the pointer one past the last element. If you write `const int values[static 3]` in the parameter, this is a guarantee from the caller that at least three elements will be provided, rather than a check or passing of the length. For variable-sized slices, including empty ones, the "pointer + length" contract is more convenient.
 
-## Арифметика имеет границы
+## Arithmetic Has Boundaries
 
-`p + 1` продвигает указатель на один элемент того типа, на который он указывает. `a[i]` определяется через `*(a + i)`. Можно получить **указатель за последним элементом (one-past pointer)** для обозначения конца диапазона, но нельзя его разыменовывать. Формирование указателя ещё дальше уже нарушает правила, даже до чтения.
+`p + 1` advances the pointer by one element of the type it points to. `a[i]` is defined through `*(a + i)`. You can obtain a **one-past pointer** to indicate the end of the range, but you cannot dereference it. Creating a pointer even further violates the rules, even before reading.
 
-Вычитание указателей допустимо для элементов одного массива и его конечной границы; результат — число элементов с типом `ptrdiff_t`, если разность представима. Печать — `%td`. Для обычного обхода сравнивайте положение указателей внутри одного массива. Сравнение указателей на независимые выделенные блоки через `<` или `>` не задаёт переносимый порядок памяти.
+Subtracting pointers is allowed for elements of the same array and its final boundary; the result is a number of elements of type `ptrdiff_t`, if the difference is representable. The format is `%td`. For a standard loop, compare the positions of the pointers within a single array. Comparing pointers to independent, allocated blocks using `<` or `>` does not define a portable memory order.
 
-`int matrix[2][3]` — массив из двух массивов по три `int`. После преобразования тип — `int (*)[3]`, **не `int **`**. Шаг между строками равен `3 * sizeof(int)`. Не обходите весь вложенный массив через указатель на элемент первого ряда, выходя за границы этого подмассива: используйте два индекса либо указатель на ряд нужного типа.
+`int matrix[2][3]` is an array of two arrays of 3 `int`s. After conversion, the type is `int (*)[3]`, **not `int **`**. The stride between rows is `3 * sizeof(int)`. Do not iterate over the entire nested array using a pointer to the first row element, exceeding the boundaries of this subarray: use two indices or a pointer to a row of the desired type.
 
-## Практика
+## Practice
 
 [06_arrays.c](../src/06_arrays.c):
 
@@ -51,17 +51,17 @@ make build/06_arrays
 ./build/06_arrays
 ```
 
-Ожидайте длину 3, сумму 60, расстояние между указателями 3, `matrix[1][2]=6`. Размеры в байтах зависят от реализации.
+Expected length: 3, sum: 60, distance between pointers: 3, `matrix[1][2]=6`. The size in bytes depends on the implementation.
 
-1. Реализуйте поиск максимума с выходным параметром и отказом для пустого массива.
-2. Нарисуйте схему Mermaid для `int (*row)[3]`: на какой объект указывает `row + 1`?
-3. Объясните, почему `sizeof(p) / sizeof(p[0])` не вычисляет длину выделенного блока.
+1. Implement a maximum-finding function with an output parameter and handling for empty arrays.
+2. Draw a Mermaid diagram for `int (*row)[3]`: what does `row + 1` point to?
+3. Explain why `sizeof(p) / sizeof(p[0])` does not calculate the length of the allocated block.
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-Указатель не хранит длину. `row + 1` указывает на следующий массив из трёх `int`, а не на следующий `int`. У пустого набора нет максимума; значение `0` как признак ошибки было бы неоднозначным. Рабочий интерфейс такого поиска есть в уроке 15.
+A pointer does not store the length. `row + 1` points to the next array of three `int`, not the next `int`. An empty set has no maximum; the value `0` as an error indicator would be ambiguous. A working interface for such a search is in lesson 15.
 
 </details>
 
-**Книга:** глава 2, *Array*; глава 4, *sizeof Operator*, *Pointer Arithmetic*.
+**Further reading:** Chapter 2, *Arrays*; Chapter 4, *sizeof Operator*, *Pointer Arithmetic*.

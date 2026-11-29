@@ -1,35 +1,35 @@
 /*
- * CHAR_BIT — макрос количества битов в одном байте C, обычно 8.
- * sizeof считает байты: sizeof(char)==1, а sizeof(value)*CHAR_BIT — биты памяти value,
- * включая возможное заполнение. CHAR_BIT не является размером int.
+ * CHAR_BIT is the number of bits in one C byte, usually 8.
+ * sizeof counts bytes: sizeof(char)==1, and sizeof(value)*CHAR_BIT counts the bits of storage for value,
+ * including any padding. CHAR_BIT is not the size of int.
  */
 #include <limits.h>
 #include <stdio.h>
 
 int main(void)
 {
-    /* U задаёт беззнаковый целый тип; диапазон ограничен, в отличие от Python int. */
+    /* The U suffix selects an unsigned integer type with a finite range, unlike Python int. */
     unsigned int value = 0x1234U;
-    /* &value — адрес value; &pointer — адрес самой переменной-указателя, это другой объект. */
+    /* &value is the address of value; &pointer is the address of the pointer variable, a different object. */
     unsigned int *pointer = &value;
     /*
-     * C разрешает читать представление любого объекта через unsigned char *.
-     * Приведение меняет тип указателя, не тип value; const запрещает запись через bytes.
+     * C lets you read any object's representation through unsigned char *.
+     * The cast changes the pointer type, not the type of value. const prevents writes through bytes.
      */
     const unsigned char *bytes = (const unsigned char *)&value;
-    /* %p требует void *; printf не проверяет тип аргумента во время выполнения. */
+    /* %p requires void *. printf does not check the argument type at runtime. */
     printf("value=%u, address=%p\n", value, (void *)&value);
     printf("pointer=%p, pointer address=%p\n", (void *)pointer, (void *)&pointer);
-    /* sizeof pointer — размер указателя, не объекта по адресу. Результат size_t печатается через %zu. */
+    /* sizeof pointer is the size of the pointer, not the object it points to. Print size_t with %zu. */
     printf("object bytes=%zu, pointer bytes=%zu, bits per byte=%d\n",
            sizeof value, sizeof pointer, CHAR_BIT);
-    /* Порядок байтов зависит от платформы; границы при обращении bytes[i] C автоматически не проверяет. */
+    /* Byte order depends on the platform. C does not automatically check the bounds of bytes[i]. */
     for (size_t i = 0; i < sizeof value; ++i) {
-        /* Приведение к unsigned int согласует тип с %x; 02 задаёт минимум две цифры с ведущими нулями. */
+        /* The unsigned int cast matches %x; 02 prints at least two digits, padding with zeros if needed. */
         printf("byte[%zu]=%02x\n", i, (unsigned int)bytes[i]);
     }
     int n = 5;
-    /* Для обычного int операнд sizeof не вычисляется: даже sizeof(n++) не увеличил бы n. */
+    /* sizeof does not evaluate an ordinary int operand: even sizeof(n++) would leave n unchanged. */
     printf("sizeof(n)=%zu\n", sizeof n);
     printf("n=%d\n", n);
     return 0;

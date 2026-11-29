@@ -1,39 +1,39 @@
-# 20. Численные функции, время и среда процесса
+# 20. Numerical Functions, Time, and the Process Environment
 
-[Назад](19-threads-atomics.md) · [Курс](../README.md) · [Далее](21-stream-formats.md)
+[Previous](19-threads-atomics.md) · [Course](../README.md) · [Next](21-stream-formats.md)
 
-К утилите из [урока 18](18-project.md) можно добавить время запуска и настройку из окружения, не меняя интерфейс разбора чисел. Но время в отчёте, длительность измерения и режим округления — три разных контракта.
+The utility from [lesson 18](18-project.md) could report its start time and read a setting from the environment without changing its numeric parser. Reporting a date, timing an operation, and setting a rounding mode are three different contracts.
 
-## Время и настройки процесса
+## Time and process settings
 
-| Задача | Интерфейс | Что проверять |
+| Task | Interface | What to check |
 |---|---|---|
-| Отметка календарного времени | `time(NULL)`, `gmtime`, `strftime` | `time` может вернуть `(time_t)-1`, `gmtime` — NULL, `strftime` — 0; результат `gmtime` может быть перезаписан следующим преобразованием |
-| Календарная отметка с долями секунды | `timespec_get(&ts, TIME_UTC)` (ISO C11) | Возврат `TIME_UTC` при успехе; это не монотонные часы |
-| Длительность операции | `clock_gettime(CLOCK_MONOTONIC, &ts)` (POSIX) | Проверить оба замера; учитывать и `tv_sec`, и `tv_nsec`. Календарные часы могут измениться |
-| Затраченное процессорное время | `clock()` и `CLOCKS_PER_SEC` | Проверить `(clock_t)-1`; время CPU отличается от времени ожидания |
+| Calendar timestamp | `time(NULL)`, `gmtime`, `strftime` | The function `time` can return `(time_t)-1`, `gmtime` can return NULL, and `strftime` can return 0. A later conversion can overwrite the result of `gmtime`. |
+| Calendar timestamp with fractional seconds | `timespec_get(&ts, TIME_UTC)` (ISO C11) | Success returns `TIME_UTC`. This clock is not monotonic. |
+| Elapsed time | `clock_gettime(CLOCK_MONOTONIC, &ts)` (POSIX) | Check both measurements and use both `tv_sec` and `tv_nsec`. Calendar time can jump. |
+| CPU time consumed | `clock()` and `CLOCKS_PER_SEC` | Check for `(clock_t)-1`. CPU time is not the same as time spent waiting. |
 
-`localtime` использует местный часовой пояс. Для отчёта в UTC берите `gmtime`; чтобы получить разность двух значений `time_t` в секундах, используйте `difftime`, а не предположение о представлении `time_t`.
+The function `localtime` uses the local time zone. Use `gmtime` for a UTC report. To find the difference between two `time_t` values in seconds, use `difftime` rather than assuming how `time_t` is represented.
 
-`getenv("REPORT_LABEL")` возвращает NULL для отсутствующей переменной; пустая строка — отдельное значение. Строка принадлежит библиотеке: не меняйте её и не вызывайте `free`. Если нужно сохранить значение через изменения окружения, скопируйте его. Числа из окружения разбирайте так же строго, как [аргументы программы](11-io-errors.md); не передавайте значения окружения как строку формата.
+The call `getenv("REPORT_LABEL")` returns NULL if the variable is absent. An empty string is a distinct value. The library owns the string: don’t modify it or pass it to `free`. If you need the value after the environment changes, copy it. Parse numbers from the environment as strictly as you parse [program arguments](11-io-errors.md). Never use an environment value as the format string.
 
-Возврат из `main` и вызов `exit` запускают обработчики, успешно зарегистрированные через `atexit`, в обратном порядке, а затем библиотека сбрасывает открытые потоки. Если ошибка записи влияет на код выхода, проверьте её явно до завершения. `quick_exit` вызывает только обработчики `at_quick_exit` и не обещает обычной очистки потоков; `_Exit` их не вызывает. `abort` — аварийное завершение, а не путь освобождения ресурсов.
+A return from `main` or a call to `exit` runs handlers registered successfully with `atexit` in reverse order, then the library flushes open streams. If a write failure must affect the exit status, check it explicitly before termination. The function `quick_exit` runs only `at_quick_exit` handlers and does not promise ordinary stream cleanup; `_Exit` runs neither set of handlers. The function `abort` terminates abnormally; it is not a cleanup path.
 
-## Вычисления и округление
+## Computation and rounding
 
-`hypot(x, y)` вычисляет длину вектора без лишнего промежуточного переполнения или потери порядка, возможных в `sqrt(x*x + y*y)`. `fma(a, b, c)` вычисляет произведение и сумму с одним округлением. Ошибки области и диапазона проверяют согласно контракту функции и `math_errhandling`: реализация может использовать `errno`, исключения плавающей точки или оба механизма. Семейства `sqrtf`, `sqrt`, `sqrtl` различаются типом, а `<tgmath.h>` предоставляет выбор по типу аргументов.
+The function `hypot(x, y)` computes vector length without the unnecessary intermediate overflow or underflow that can occur with `sqrt(x*x + y*y)`. The function `fma(a, b, c)` computes a product and sum with one rounding. Check domain and range errors according to the function contract and `math_errhandling`. An implementation can signal errors through `errno`, floating-point exceptions, or both. The functions `sqrtf`, `sqrt`, and `sqrtl` operate on different types. The header `<tgmath.h>` selects based on argument types.
 
-Комплексный тип `double complex` из `<complex.h>` хранит действительную и мнимую части; `I` обозначает мнимую единицу. Например, `(3 + 4*I) * (3 - 4*I)` даёт 25, а `cabs` возвращает модуль. Комплексная арифметика доступна не на всех реализациях C17; проверяйте поддержку отдельно от вещественной.
+The type `double complex` from `<complex.h>` stores real and imaginary parts. The macro `I` represents the imaginary unit. For instance, `(3 + 4*I) * (3 - 4*I)` gives 25, and `cabs` computes the magnitude. Not all C17 implementations support complex arithmetic; check it separately from real arithmetic.
 
-`round` округляет половины от нуля независимо от текущего режима; `nearbyint` учитывает его. Если вычисление меняет режим через `fesetround`, сохраните и восстановите прежний через `fegetround` и проверяйте результаты. Для кода, который полагается на динамический режим, проверьте поддержку `#pragma STDC FENV_ACCESS ON` компилятором и не включайте оптимизации, предполагающие неизменный режим.
+The function `round` rounds halfway cases away from zero regardless of the current rounding mode; `nearbyint` obeys the current mode. Before changing it with `fesetround`, get the old mode with `fegetround` and restore it afterward. Check the results of these calls. If your code relies on a dynamic mode, check that the compiler supports `#pragma STDC FENV_ACCESS ON`, and avoid optimization options that assume a fixed mode.
 
-### Почему формула и функция могут дать разные результаты
+### Why the formula and the library function can disagree
 
-На обычной платформе с двоичным IEEE 754 `double` значение `1e200` представимо как конечное число, а его квадрат — нет. В `sqrt(x*x + y*y)` при `x = y = 1e200` переполнение происходит **до** вызова `sqrt`, хотя искомая длина вектора порядка `1.4e200` помещается. `hypot(x, y)` предназначена именно для такого случая. Идея устойчивого вычисления здесь — сначала поделить компоненты на их максимальный модуль, вычислить длину в новом масштабе, затем вернуть исходный масштаб. Библиотечная функция также учитывает специальные значения и граничные случаи, поэтому лучше использовать её, чем переносить в программу только эту формулу.
+On a typical platform with binary IEEE 754 `double`, `1e200` is finite but its square is not. In `sqrt(x*x + y*y)` with `x = y = 1e200`, the overflow happens **before** the call to `sqrt`, even though a length near `1.4e200` fits. The function `hypot(x, y)` is designed for this situation. One stable approach divides the components by the largest absolute component, computes the length at the new scale, and scales the result back. The library function also handles special values and boundary cases, so use it instead of copying only that formula.
 
-### Практика
+### Practice
 
-Сохраните как `src/exercises/runtime.c` и соберите с `cc -std=c17 src/exercises/runtime.c -lm -o build/runtime` (папка `build` создаётся обычным `make`). Здесь нужна реализация с комплексными числами, режимом `FE_DOWNWARD` и поддержкой указанной прагмы.
+Save the example as `src/exercises/runtime.c` and build with `cc -std=c17 src/exercises/runtime.c -lm -o build/runtime`. The regular `make` creates the `build` directory. This example needs an implementation with complex arithmetic, the `FE_DOWNWARD` mode, and support for the pragma.
 
 ~~~c
 #include <assert.h>
@@ -85,6 +85,6 @@ int main(void)
 }
 ~~~
 
-Запустите с отсутствующей, пустой и непустой `REPORT_LABEL`: только в первом случае появится `(unset)`. После строки `nearbyint=1 round=2` будет `done`. Для измерения длительности используйте подход из [урока 25](25-engineering.md), а не разность напечатанных UTC-меток.
+Run the example with `REPORT_LABEL` unset, set to an empty string, and set to a nonempty value. Only the first case prints `(unset)`. After `nearbyint=1 round=2`, expect `done`. To measure duration, use the approach in [lesson 25](25-engineering.md), not the difference between the printed UTC timestamps.
 
-**Книги:** Modern C, §§5.3.1, 8.3, 8.6–8.8; Effective C, глава 3, *Floating-Point Representation*, и приложение, *IEEE Floating-Point Support*.
+**Further reading:** Modern C, §§5.3.1, 8.3, 8.6–8.8; Effective C, chapter 3, *Floating-Point Representation*, and the appendix, *IEEE Floating-Point Support*.

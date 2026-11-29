@@ -5,9 +5,9 @@
 #include <stdlib.h>
 
 /*
- * Свой макрос не отключается через NDEBUG, в отличие от assert.
- * #condition превращает аргумент в строку, __LINE__ даёт номер строки вызова;
- * обратная косая черта продолжает определение макроса на следующей строке.
+ * Unlike assert, this macro is not disabled by NDEBUG.
+ * #condition stringifies the argument and __LINE__ gives the call-site line number.
+ * A trailing backslash continues the macro definition on the next line.
  */
 #define CHECK(condition) do { \
     if (!(condition)) { \
@@ -26,7 +26,7 @@ int main(void)
     }
     CHECK(parse_int(" \t-42\n", &value) && value == -42);
     CHECK(parse_int("+0", &value) && value == 0);
-    /* CHAR_BIT — биты в байте C. Числа имеют конечную ширину; буфер учитывает знак и NUL. */
+    /* CHAR_BIT is the number of bits in a C byte. The buffer includes room for a sign and NUL. */
     char buffer[sizeof(int) * CHAR_BIT + 3];
     int written = snprintf(buffer, sizeof buffer, "%d", INT_MIN);
     CHECK(written > 0 && (size_t)written < sizeof buffer);
@@ -34,7 +34,7 @@ int main(void)
     written = snprintf(buffer, sizeof buffer, "%d", INT_MAX);
     CHECK(written > 0 && (size_t)written < sizeof buffer);
     CHECK(parse_int(buffer, &value) && value == INT_MAX);
-    /* Соотношение диапазонов long и int зависит от модели данных платформы, не от Python-подобной длины числа. */
+    /* The ranges of long and int depend on the platform's data model. Neither is arbitrary-precision like Python int. */
     if (LONG_MAX > INT_MAX) {
         char wider[sizeof(long) * CHAR_BIT + 3];
         written = snprintf(wider, sizeof wider, "%ld", LONG_MAX);

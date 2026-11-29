@@ -1,67 +1,67 @@
-# 05. Указатели, разыменование и const
+# 05. Pointers, Dereferencing, and `const`
 
-[Назад](04-objects-addresses.md) · [Курс](../README.md) · [Далее](06-arrays.md)
+[Previous](04-objects-addresses.md) · [Course](../README.md) · [Next](06-arrays.md)
 
-**Цель:** читать объявления указателей и явно задавать доступ к чужим объектам.
+**Goal:** To read pointer declarations and explicitly access other objects.
 
-## Указатель — типизированное значение
+## A pointer is a typed value
 
-`int *p = &a` объявляет **указатель на int (pointer to int)**. `&a` получает адрес, `*p` выполняет **разыменование (dereference / indirection)** и обозначает объект по этому адресу. Выражение `*p = 9` записывает 9 в этот объект. Символ `*` в объявлении и в выражении играет разные роли.
+`int *p = &a` declares a **pointer to an integer**. `&a` obtains the address, and `*p` performs **dereferencing** and refers to the object at that address. The expression `*p = 9` writes the value 9 to this object. The symbol `*` in the declaration and in the expression have different roles.
 
-**Lvalue** — выражение, обозначающее объект; `a` и `*p` могут быть изменяемыми lvalue. Определить, какой объект обозначает выражение, и прочитать его значение — не всегда одна операция: левая сторона присваивания прежде всего определяет место записи.
+An **lvalue** is an expression that designates an object; `a` and `*p` can be modifiable lvalues. Determining which object an expression refers to and reading its value is not always a single operation: the left-hand side of an assignment primarily determines the write location.
 
-Объявление `int *p, q` создаёт один указатель и один `int`. Для ясности объявляйте их отдельно. Ненулевой указатель ещё не доказывает, что разыменование допустимо: нужны правильный тип объекта, подходящее выравнивание, действующее время жизни, соблюдение границ и право чтения или записи.
+The declaration `int *p, q` creates one pointer and one `int`. For clarity, declare them separately. A non-null pointer does not guarantee that dereferencing is valid: you need the correct object type, appropriate alignment, valid lifetime, boundary checks, and read/write permissions.
 
-**Нулевой указатель (null pointer)** не указывает ни на объект, ни на функцию. В C17 обычно используем `NULL`; в C23 есть `nullptr`. Разыменование нулевого указателя — неопределённое поведение. Нулевое значение указателя не означает, что его представление в памяти обязано состоять из нулевых байтов.
+A **null pointer** does not point to any object or function. In C17, we typically use `NULL`; in C23, there is `nullptr`. Dereferencing a null pointer is undefined behavior. A null pointer value does not require an all-zero representation.
 
-## Изменение данных и изменение указателя
+## Modifying Data and Modifying the Pointer
 
-В [05_pointers.c](../src/05_pointers.c) `swap(int *left, int *right)` получает копии двух адресов и меняет исходные объекты через разыменование. Это всё ещё передача по значению. Присваивание `left = right` внутри функции изменило бы лишь её локальный указатель.
+In [05_pointers.c](../src/05_pointers.c), the `swap(int *left, int *right)` function receives copies of two addresses and modifies the original objects through dereferencing. This is still passing by value. Assigning `left = right` inside the function would only modify the function's local pointer.
 
-Чтобы изменить указатель вызывающей стороны, `redirect` получает `int **slot`: указатель на объект, который сам хранит указатель. Запись `*slot = target` меняет значение в этом объекте. Такой выходной параметр часто встречается в интерфейсах C.
+To modify the caller’s pointer, the `redirect` function takes an `int **slot`: a pointer to an object that itself contains a pointer. Writing `*slot = target` modifies the value in this object. This type of output parameter is common in C interfaces.
 
 ```mermaid
 flowchart LR
     S["slot: int **"] --> P["p: int *"]
     P --> A["a: int"]
     T["target: int *"] --> B["b: int"]
-    P -. "после redirect" .-> B
+    P -. "after redirect" .-> B
 ```
 
-## const и указатель `void *`
+## `const` and `void *`
 
-| Объявление | Что запрещено через это имя |
+| Declaration | What is prohibited through this name |
 |---|---|
-| `const int *p` | Изменять объект через `*p`; сам `p` можно переназначать |
-| `int *const p` | Переназначать `p`; объект по этому адресу можно менять |
-| `const int *const p` | Обе операции |
+| `const int *p` | Modify the object through `*p`; `p` itself can be reassigned |
+| `int *const p` | Reassign `p`; the object at this address can be modified |
+| `const int *const p` | Both operations |
 
-Доступ через `const` не делает исходный изменяемый объект неизменяемым для всей программы: другой указатель может его изменить. Если сам объект был определён как `const`, попытка изменить его после удаления квалификатора приведением типа — неопределённое поведение. Приведение не меняет свойства объекта.
+Accessing through `const` does not make the original mutable object immutable for the entire program: another pointer can still modify it. If the object itself was defined as `const`, attempting to modify it after removing the `const` qualifier results in undefined behavior. The conversion does not change the object's properties.
 
-### Почему `int **` нельзя заменить на `const int **`
+### Why `int **` cannot be replaced with `const int **`
 
-Пусть есть изменяемый `int value`, указатель `int *p = &value` и отдельно объект `const int limit = 10`. Значение `p` можно скопировать в `const int *view`: через `view` запись запрещена, а значение `p` не изменилось. Но если бы было разрешено присвоить `&p` переменной `const int **slot`, то законная для типа `slot` запись `*slot = &limit` поместила бы адрес константного объекта в `p`. После этого запись `*p = 20` выглядела бы допустимой по типу, хотя менять `limit` нельзя. Именно эту дыру закрывает ограничение языка. Не обходите его приведением; заведите отдельную переменную типа `const int *` и передавайте её адрес.
+Suppose there is a mutable `int value`, a pointer `int *p = &value`, and a separate constant object `const int limit = 10`. The value of `p` can be copied into `const int *view`: writing through `view` is prohibited, and the value of `p` remains unchanged. However, if it were allowed to assign `&p` to a variable `const int **slot`, then a legal write for the `slot` type, `*slot = &limit`, would place the address of the constant object into `p`. After this, the write `*p = 20` would appear to be valid, even though modifying `limit` is not allowed. This is precisely the loophole that the language prevents. Do not bypass the constraint with a cast; instead, create a separate variable of type `const int *` and pass its address.
 
-`void *` — универсальный указатель **на объект**. В C указатель на объект можно преобразовать в `void *` и обратно с сохранением равенства. Через `void *` нельзя прямо читать значение или выполнять переносимую арифметику указателей: неизвестен размер элемента. Указатель на функцию — отдельная категория; не переносите на него эти гарантии.
+`void *` is a universal pointer **to an object**. In C, a pointer to an object can be converted to and from `void *` while maintaining equality. You cannot directly read the value or perform pointer arithmetic through `void *`: the size of the element is unknown. A pointer to a function is a separate category; these guarantees do not apply to it.
 
-## Практика
+## Practice
 
 ```sh
 make build/05_pointers
 ./build/05_pointers
 ```
 
-После `swap`: `a=20, b=10, view=20`. Затем запись через `fixed` меняет `b` на 30, `redirect` направляет `p` на `b`, и получаем `redirected=30`.
+After `swap`: `a=20, b=10, view=20`. Then, using `fixed`, `b` is changed to 30, and `redirect` directs `p` to `b`, resulting in `redirected=30`.
 
-1. Реализуйте `try_increment(int *value)`: отвергайте `NULL` и `INT_MAX`, иначе увеличивайте значение. Возвращайте `bool`.
-2. В копии примера замените тело `swap` на обмен локальных указателей. Объясните, почему вызывающая сторона ничего не заметила.
-3. Найдите два разных времени жизни в паре «локальный указатель на объект в динамической памяти».
+1. Implement `try_increment(int *value)`: Reject `NULL` and `INT_MAX`, otherwise increment the value. Return `bool`.
+2. In the example, replace the body of `swap` with the exchange of local pointers. Explain why the calling side noticed nothing.
+3. Find two different lifetimes in the pair "local pointer to an object in dynamic memory".
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-`try_increment` сначала проверяет указатель, затем значение, затем изменяет объект. Локальная переменная-указатель может исчезнуть при выходе из функции, а выделенный блок продолжит существовать до `free`. Обратная ситуация тоже возможна: переменная-указатель ещё существует, а объект по её адресу уже освобождён.
+`try_increment` first checks the pointer, then the value, and then modifies the object. A local pointer variable can disappear when the function exits, while the allocated block continues to exist until `free`. The reverse situation is also possible: the pointer variable still exists, but the object at its address has already been freed.
 
 </details>
 
-**Книга:** глава 2, *Swapping Values*, *Pointer*, *const*.
+**Further reading:** Chapter 2, *Swapping Values*, *Pointer*, *const*.

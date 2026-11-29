@@ -1,72 +1,72 @@
-# 14. Неопределённое поведение, эффективный тип и доступ к общей памяти
+# 14. Undefined Behavior, Effective Type, and Aliasing
 
-[Назад](13-linker-abi.md) · [Курс](../README.md) · [Далее](15-debugging.md)
+[Previous](13-linker-abi.md) · [Course](../README.md) · [Next](15-debugging.md)
 
-**Цель:** находить нарушенный контракт языка до рассуждений о конкретном аварийном завершении или содержимом памяти.
+**Goal:** Identify the rule a program violates before trying to explain a particular crash or the contents of memory.
 
-## Разные уровни гарантий
+## What the language guarantees
 
-| Категория | Что означает | Пример |
+| Category | Meaning | Example |
 |---|---|---|
-| Определённое поведение (defined behavior) | Язык задаёт требования к результату | Беззнаковое сложение по модулю диапазона |
-| Поведение, определяемое реализацией (implementation-defined behavior) | Реализация выбирает и документирует вариант | Наличие знака у обычного `char` |
-| Неуточнённое поведение (unspecified behavior) | Разрешено несколько вариантов без обязанности документировать выбор | Порядок вычисления независимых аргументов функции |
-| Неопределённое поведение (undefined behavior, UB) | Стандарт не предъявляет требований к поведению | Знаковое переполнение, разыменование за границей массива |
-| Нарушение ограничения (constraint violation) | Требуется диагностическое сообщение при трансляции | Недопустимые операнды или конфликтующие объявления в видимой единице трансляции |
+| Defined behavior | The language sets requirements for the result. | Unsigned addition wraps modulo the size of the range. |
+| Implementation-defined behavior | The implementation chooses an option and documents its choice. | Whether plain `char` is signed. |
+| Unspecified behavior | Several options are allowed, and the choice need not be documented. | Evaluation order of independent function arguments. |
+| Undefined behavior (UB) | The standard imposes no requirements on the behavior. | Signed overflow or dereferencing a pointer past an array. |
+| Constraint violation | Translation requires a diagnostic. | Invalid operand types or conflicting declarations in the same translation unit. |
 
-Неопределённое поведение — не исключение, которое среда выполнения обязана поймать. Возможны аварийное завершение, правдоподобный вывод, исчезновение ветки после оптимизации или иное поведение. «Работает при `-O0`» не является доказательством корректности.
+Undefined behavior is not an exception that the runtime must catch. The program might crash, print plausible output, or lose a branch during optimization. “It works with `-O0`” does not prove correctness.
 
-Компилятор вправе исходить из отсутствия UB в корректной программе. Поэтому упрощение знаковой проверки `x + 1 > x` до истины может быть допустимо: при `x == INT_MAX` исходное выражение уже не задаёт корректное поведение. Переполнение нужно предотвращать до операции или использовать арифметику с проверкой.
+A compiler can assume that a correct program has no UB. For example, it may simplify the signed comparison `x + 1 > x` to true: when `x == INT_MAX`, the original expression already has undefined behavior. Prevent overflow before evaluating the operation, or use checked arithmetic.
 
-## Условия допустимого доступа
+## Conditions for valid access
 
 ```mermaid
 flowchart TD
-    A["Выражение с указателем"] --> B{"Объект ещё жив?"}
-    B -->|"да"| C{"Соблюдены границы и выравнивание?"}
-    C -->|"да"| D{"Разрешён тип доступа?"}
-    D -->|"да"| E{"Значение и операция допустимы?"}
-    E -->|"да"| F["Проверенные условия соблюдены"]
+    A["Expression involving a pointer"] --> B{"Is the object still alive?"}
+    B -->|"yes"| C{"Are bounds and alignment satisfied?"}
+    C -->|"yes"| D{"Is the access type allowed?"}
+    D -->|"yes"| E{"Are the value and operation valid?"}
+    E -->|"yes"| F["All checked conditions are met"]
 ```
 
-Типичные случаи UB: чтение после `free`, использование возвращённого указателя на локальную переменную после окончания её времени жизни, разыменование нулевого указателя или конечной границы массива, изменение строкового литерала или объекта, определённого с `const`, несоответствие аргумента формату `printf`, неупорядоченные изменения одного скалярного объекта. Неинициализированная автоматическая скалярная переменная не содержит «случайное нормальное число», на которое можно полагаться как на корректные данные.
+Common cases of UB include reading after `free`, using a returned pointer to a local variable after its lifetime ends, dereferencing a null or one-past pointer, modifying a string literal or an object defined with `const`, passing the wrong argument type for a `printf` specifier, and making unsequenced modifications to one scalar object. An uninitialized automatic scalar is not a source of valid “random” numbers.
 
-## Эффективный тип и правила совмещённого доступа
+## Effective type and aliasing
 
-**Совмещённый доступ (aliasing)** — доступ к одной памяти через разные выражения или указатели. Это само по себе нормально: два `int *` могут указывать на один `int`. **Эффективный тип (effective type)** определяет, через какие типы lvalue допустимо обращаться к хранимому значению.
+**Aliasing** means accessing the same storage through different expressions or pointers. That is not inherently a problem: two `int *` values can point to the same `int`. An object’s **effective type** determines which lvalue types you can use to access its stored value.
 
-Для объекта с объявленным типом эффективный тип задаётся этим объявлением. Для памяти без объявленного типа, полученной от `malloc`, важны операции записи и копирования: например, запись через `int *` устанавливает тип `int` для этой записи и последующих чтений по соответствующему правилу. `memcpy` из типизированного объекта переносит его эффективный тип для предусмотренных правилом последующих обращений. Это не означает, что любое приведение указателя создаёт объект нового типа.
+For an object with a declared type, the declaration determines its effective type. Storage returned by `malloc` has no declared type, so stores and copies matter. For example, writing through an `int *` establishes `int` for that access and subsequent reads covered by the rule. Copying from a typed object with `memcpy` carries over its effective type for the subsequent accesses covered by the rule. A pointer cast alone does not create an object of a new type.
 
-Список допустимых обращений включает совместимый тип, соответствующие варианты с квалификаторами, парные знаковый и беззнаковый типы, некоторые случаи составных типов и символьные типы. Распространённое нарушение: получить `float *` приведением адреса `int` и прочитать `*p` как число с плавающей точкой. Достаточного размера и выравнивания для этого недостаточно. **Правила строгого совмещения типов (strict aliasing)** позволяют компилятору оптимизировать код, исходя из ограничений такого доступа.
+Allowed access types include compatible types, corresponding qualified types, corresponding signed and unsigned types, certain aggregate or union types, and character types. Casting the address of an `int` to `float *` and reading `*p` as a floating-point value is a common violation. Sufficient size and alignment do not make it valid. The compiler can use these **strict aliasing** rules to optimize.
 
-Просмотр представления через `unsigned char *` разрешён. `memcpy` позволяет копировать байты без невыровненного обращения через указатель на другой тип. Но копирование произвольных байтов в `double` не гарантирует допустимого представления. В [14_representation.c](../src/14_representation.c) сохранённые байты **того же корректного double** копируются обратно в другой `double`, поэтому пример не требует знания расположения битов IEEE 754.
+Inspecting the object representation through an `unsigned char *` is allowed. The function `memcpy` can copy bytes without an unaligned access through a pointer to another type. But arbitrary bytes copied into a `double` need not form a valid representation. In [14_representation.c](../src/14_representation.c), bytes from a valid double are copied back into another `double`, so the example does not depend on knowing the layout of IEEE 754 bits.
 
-Обращение к байтам сетевого пакета через указатель на произвольный тип может одновременно нарушить требования к выравниванию, эффективному типу и размеру. Правильный декодер проверяет длину и явно восстанавливает значения. Приведение типа — преобразование выражения, не проверка входных данных.
+Accessing network packet bytes through an arbitrary pointer type can violate alignment, effective type, and size requirements at the same time. Check the input length and reconstruct the values explicitly. A cast converts an expression; it does not validate data.
 
-### Одинаковый размер не означает одинаковое право доступа
+### Equal size does not grant equal access
 
-Сравните два случая. У объекта, объявленного как `int n`, тип не меняется после преобразования `(float *)&n`. Даже если адрес подходит для обоих типов, чтение через `float *` нарушает правило доступа к этому объекту. А у блока от `malloc(sizeof(int))` нет объявленного типа: если выделение успешно и записать `*p = 42` через `int *p`, последующее чтение через `int *` использует установленный этой записью эффективный тип. Чтение тех же байтов как `float` от этого не становится допустимым.
+Compare two cases. An object declared as `int n` does not change type after `(float *)&n`. Even if the address meets both types’ alignment requirements, reading through a `float *` violates the access rule. In contrast, storage from `malloc(sizeof(int))` has no declared type. If allocation succeeds and you store `*p = 42` through `int *p`, a later read through an `int *` uses the effective type established by the store. That does not let you read the same bytes as a `float`.
 
-Если нужна численная величина 42.0, преобразуйте **значение**: `float x = (float)n;` для `n == 42`. Если нужны байты представления, читайте их через `unsigned char *`. Эти операции решают разные задачи; ни одна не требует интерпретировать объект `int` как объект `float`.
+For the numeric value 42.0, convert the **value**: `float x = (float)n;` when `n == 42`. For the representation bytes, read them through an `unsigned char *`. These solve different problems; neither requires treating an `int` object as a `float` object.
 
-## Практика и упражнения
+## Practice and exercises
 
 ```sh
 make build/14_representation
 ./build/14_representation
 ```
 
-Ожидается `round trip=1.25`; побайтовый вывод зависит от реализации. Намеренно ошибочные программы запускаются отдельно в следующем уроке.
+Expect `round trip=1.25`. The byte-by-byte output depends on the implementation. The next lesson runs intentionally faulty programs separately.
 
-1. Классифицируйте `UINT_MAX + 1U`, выбор знаковости `char`, порядок двух независимых аргументов и разыменование после `free`.
-2. Почему проверка `p != NULL` не защищает от использования после освобождения?
-3. Почему `memcpy` не превращает структуру в памяти в переносимый формат сериализации?
+1. Classify `UINT_MAX + 1U`, the signedness of `char`, the order of two independent arguments, and dereferencing after `free`.
+2. Why doesn’t `p != NULL` protect against use-after-free?
+3. Why doesn’t `memcpy` turn an in-memory struct into a portable serialized format?
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-Категории: определённое, определяемое реализацией, неуточнённый порядок, неопределённое поведение. Недействительный указатель может не быть нулевым; время жизни объекта уже закончилось. `memcpy` решает задачу копирования байтов, но не задаёт размеры типов, порядок байтов, смысл заполнения или внешний формат.
+The categories are defined behavior, implementation-defined behavior, unspecified order, and undefined behavior. A pointer can be invalid without being null: the object’s lifetime may have ended. The function `memcpy` copies bytes but does not define type widths, byte order, padding, or an external format.
 
 </details>
 
-**Книги:** Effective C, глава 1, *Portability*, главы 2, 4, 6; Modern C, §§12.4–12.7, 15.1, 19.2. Именно Modern C дополняет основной путь подробным объяснением эффективных типов.
+**Further reading:** Effective C, chapter 1, *Portability*, and chapters 2, 4, and 6; Modern C, §§12.4–12.7, 15.1, 19.2. Modern C expands on effective type in detail.

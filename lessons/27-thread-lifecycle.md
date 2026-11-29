@@ -1,66 +1,66 @@
-# 27. Жизненный цикл потоков, живучесть и последовательная согласованность
+# 27. Thread Lifecycle, Liveness, and Sequential Consistency
 
-[Назад](26-recursive-descent.md) · [Курс](../README.md) · [Карта книг](book-map.md)
+[Previous](26-recursive-descent.md) · [Course](../README.md) · [Reading map](book-map.md)
 
-В [уроке 24](24-control-concurrency.md) поток передавал значение, а `join` сообщал, когда он закончил. Что изменится, если `join` недоступен? Нужно отдельно ответить, **когда готов результат**, **кто ещё обращается к контексту** и **что даст другой стороне увидеть изменения**.
+In [lesson 24](24-control-concurrency.md), a thread passed a value, and `join` told the caller when the thread finished. What if you cannot use `join`? Then you have to answer three questions independently: **when is the result ready**, **who still uses the context**, and **what makes the changes visible to the reader**?
 
-## Свой счётчик в каждом потоке, общий протокол завершения
+## A counter per thread, a shared completion protocol
 
-Объект с `_Thread_local` (C17; в C23 также `thread_local`) существует отдельно для каждого потока. В [27_detached.c](../src/27_detached.c) два рабочих потока дважды увеличивают каждый свою копию счётчика. Каждый получает последовательность 1, 2; значение 42 в основном потоке не меняется. Не передавайте указатель на потоковый объект как разделяемое хранилище: доступ из другого потока зависит от реализации, а после завершения владельца объект больше не живёт. Для динамических привязок у ISO C есть `tss_create`, `tss_set` и деструкторы при завершении потока; это отдельный интерфейс, не деструктор обычной переменной `_Thread_local`.
+An object declared with `_Thread_local` in C17, or `thread_local` in C23, has a separate instance in each thread. In [27_detached.c](../src/27_detached.c), two workers each increment their own counter twice. Each sees the sequence 1, 2, while the main thread’s counter stays at 42. Don’t pass a pointer to a thread-local object as shared storage. Access from another thread is implementation-defined, and the object’s lifetime ends when its thread terminates. ISO C provides `tss_create`, `tss_set`, and thread-exit destructors for dynamic thread-specific bindings. This is a separate interface, not a destructor for an ordinary `_Thread_local` variable.
 
-Пример создаёт POSIX-потоки сразу отсоединёнными (`PTHREAD_CREATE_DETACHED`). Их системные ресурсы освобождаются автоматически при завершении, а `pthread_join` для них не применяется. У уже запущенного присоединяемого потока можно выбрать `pthread_detach` вместо `pthread_join`; в ISO C ту же роль выполняет `thrd_detach`. Ни отсоединение, ни завершение функции другого потока сами по себе не дают читателю протокола готовности результата.
+The example creates detached POSIX threads with `PTHREAD_CREATE_DETACHED`. Their system resources are released on termination, and you cannot use `pthread_join` on them. For a running joinable thread, you can choose `pthread_detach` instead of `pthread_join`. ISO C provides `thrd_detach` for the same purpose. Neither detaching a thread nor allowing its function to return establishes a protocol for reading its result.
 
-Основной поток ждёт, пока защищённый мьютексом счётчик `remaining` не станет нулём. Рабочий поток пишет результат, уменьшает счётчик и уведомляет ожидающего. После отпускания мьютекса он больше не обращается к заданию. Поэтому при выходе из ожидания можно читать и затем уничтожать массив заданий, **не утверждая**, что оба потока уже завершили всю системную очистку. Для сложного контекста обычно проще оставить `join`; не отсоединяйте поток только ради того, чтобы убрать ожидание. Возврат из `main` завершает весь процесс; `pthread_exit` завершает только вызывающий поток и не продлевает жизнь его локальных переменных.
+The main thread waits until the mutex-protected counter `remaining` reaches zero. Each worker writes its result, decrements the counter, and notifies the waiter. After it releases the mutex, it no longer uses its job. The main thread can therefore safely read and then destroy the array of jobs once it leaves the wait, **without assuming** that both workers have finished all system cleanup. For complex contexts, keeping a `join` is usually simpler. Don’t detach a thread just to avoid waiting. Returning from `main` terminates the whole process. Calling `pthread_exit` terminates only the calling thread and does not extend the lifetime of its local variables.
 
 ~~~sh
 make LDLIBS=-pthread build/27_detached
 ./build/27_detached
 ~~~
 
-Ожидается `workers=12,12 main=42`. По результату видно, что счётчики независимы; по коду — почему память заданий остаётся доступной до последнего использования.
+Expect `workers=12,12 main=42`. The output shows that the counters are independent. The protocol explains why the job storage remains available until its last use.
 
-Мысленно перенесите чтение результатов в `main` на момент сразу после создания рабочих потоков. Массив заданий ещё жив, но между записью результата и чтением больше нет отношения предшествования. Это другая ошибка, чем раннее освобождение массива. В исправном протоколе сначала работник записывает результат и отмечает завершение под мьютексом; затем основной поток после захвата того же мьютекса видит ноль и может читать данные. Проверяйте обе вещи отдельно: что память ещё существует и что запись упорядочена перед чтением.
+Imagine reading the results in `main` immediately after creating the workers. The job array is still alive, but the result writes no longer happen before the reads. That is a different error from freeing the array too early. In the correct protocol, a worker writes its result and records completion under the mutex. The main thread acquires the same mutex, observes zero remaining jobs, and can read the data. Check both requirements: the memory is still alive, and each write is ordered before its read.
 
-## Живучесть: кто может сделать следующий шаг?
+## Liveness: Who can take the next step?
 
-Отсутствие гонки не означает прогресс. Разберите два события без запуска заведомо зависающего кода:
+Freedom from data races does not guarantee progress. Reason through these cases without running code that can hang:
 
-| Состояние | Почему работа остановилась | Как исправить |
+| State | Why progress stopped | Fix |
 |---|---|---|
-| Поток A держит замок L и ждёт R. Поток B держит R и ждёт L. | Цикл ожидания: ни одна сторона не может освободить первый замок. | Захватывать сначала L, затем R **во всех** путях. Это разрывает данный цикл, но не обещает справедливого планирования. |
-| Очередь пуста; потребители ждут данные; последний производитель ушёл. | Больше некому сделать предикат «есть данные» истинным. | Под мьютексом установить `closed` и разбудить всех; ждать только пока «пусто и не закрыто». Если очередь закрыта, сначала выдать уже поставленные элементы. |
+| Thread A holds lock L and waits for R. Thread B holds R and waits for L. | There is a cycle: neither thread can release its first lock. | Acquire L before R on **every** path. This breaks the cycle but does not guarantee fair scheduling. |
+| The queue is empty, consumers are waiting, and the last producer has left. | No thread remains to make the predicate “data is available” true. | Set `closed` under the mutex and wake all waiters. Wait only while the queue is empty and open. Drain any queued elements before reporting closure. |
 
-Для ожидания с ограничением времени задайте один абсолютный срок на всю операцию и используйте его повторно после пробуждений: новый срок на каждом шаге может никогда не истечь. Срок должен быть в шкале часов условной переменной. При тайм-ауте снова проверьте предикат под мьютексом: он мог измениться на границе срока. Тайм-аут не доказывает взаимную блокировку; он ограничивает ожидание и позволяет выбрать действие при отказе.
+For a timed wait, set one absolute deadline for the whole operation and reuse it after each wake-up. A fresh deadline on every iteration may never expire. Use the condition variable’s configured clock. On timeout, recheck the predicate under the mutex because it may have changed at the deadline. A timeout does not prove deadlock. It bounds the wait and gives you a chance to handle failure.
 
-**Проверка.** В обоих потоках заменили второй захват на `mtx_trylock`: если он не удался, каждый отпускает первый замок и тут же начинает заново. Могут ли оба продолжать выполняться, не завершив работу? Да: при совпадении повторных попыток они могут постоянно уступать друг другу. Это активная блокировка (livelock), а не ожидание удерживаемого замка. Фиксированный порядок устраняет взаимные повторные попытки в этой схеме, но всё равно не гарантирует, что конкретный поток когда-нибудь получит замок при постоянной конкуренции (голодание).
+**Self-check:** Both threads now use `mtx_trylock` for the second lock. If it fails, each releases the first lock and immediately retries. Can both threads keep running without finishing? Yes. If their retries line up, they can repeatedly yield to each other. That is **livelock**, not waiting on a held lock. A fixed acquisition order prevents this pattern but still does not guarantee that a particular thread will acquire a constantly contested lock. That lack of progress is called starvation.
 
-## Какие события обеспечивают видимость
+## What makes writes visible?
 
-Таблица использует имена ISO C. В POSIX роли создания, присоединения, мьютекса, условной переменной и одноразовой инициализации в этих примерах выполняют соответствующие `pthread_*` операции.
+The table uses ISO C names. In the POSIX examples, the corresponding `pthread_*` operations handle creation, joining, mutexes, condition variables, and one-time initialization.
 
-| Передающая сторона | Принимающая сторона | Что можно считать упорядоченным |
+| Publishing event | Observing event | What is ordered |
 |---|---|---|
-| Успешное создание через `thrd_create` | Вход новой нити в её функцию | Записи до создания доступны новой нити; изменения после запуска требуют отдельного протокола. |
-| Завершение нити, включая её TSS-очистку | Успешный `thrd_join` этой нити | Результаты работника доступны присоединившей стороне. Присоединение одной нити не упорядочивает произвольную третью. |
-| Завершение инициализатора `call_once` | Возврат другого вызова с тем же флагом | Настройка готова; дальнейшие изменения не защищены автоматически. |
-| `mtx_unlock`, либо отпускание замка внутри `cnd_wait` | Следующее успешное приобретение того же замка, в том числе при возврате из ожидания | Записи под замком доступны следующему владельцу. Уведомление будит ожидающего, но состояние публикуется через тот же мьютекс. |
-| Освобождение области памяти | Последующее выделение **той же** области стандартным распределителем | Действия распределителя над областью упорядочены; прежний объект закончился и читать его значения нельзя. Это не канал для передачи пользовательских данных. |
+| Successful creation with `thrd_create` | The new thread enters its start function | The new thread can see writes before creation. Subsequent changes need separate synchronization. |
+| Thread termination, including thread-specific storage cleanup | A successful `thrd_join` of that thread | The joiner can see the worker’s results. Joining one thread does not order an unrelated third thread. |
+| Completion of the `call_once` initializer | Another call with the same flag returns | Initialization is complete. Later changes are not automatically protected. |
+| `mtx_unlock`, or releasing the lock inside `cnd_wait` | The next successful acquisition of the same lock, including on return from the wait | Writes made while holding the mutex are visible to its next owner. Notification wakes a waiter; the mutex publishes the state. |
+| Deallocation of a memory region | A subsequent allocation of **the same** region by the standard allocator | The allocator’s actions on the region are ordered. The previous object’s lifetime ended; its contents cannot be read. This is not a channel for passing user data. |
 
-Сверьте с кодом: ожидание `remaining == 0` передаёт состояние через замок; `pthread_detach` не заменяет ни одну из операций в таблице.
+Compare the table with the code: the wait for `remaining == 0` communicates state through the mutex. Calling `pthread_detach` does not replace any operation in the table.
 
-## Один общий порядок: эксперимент с двумя атомиками
+## One total order: an experiment with two atomics
 
-Оба атомика изначально равны нулю. Первый работник записывает `x = 1`, затем читает `y`; второй записывает `y = 1`, затем читает `x`. Операции с `memory_order_relaxed` атомарны, но не задают общего порядка между разными объектами: оба чтения могут получить 0. Даже две пары store-release/load-acquire не запрещают этот исход: чтения нулей не наблюдают публикации и не образуют нужных связей.
+Both atomic objects start at zero. The first worker stores `x = 1` and loads `y`; the second stores `y = 1` and loads `x`. Operations with `memory_order_relaxed` are atomic but don’t impose a common order across the two objects, so both loads can return 0. Even a release store and acquire load in each thread allow this outcome. Loads that read zero do not observe either release store and do not establish the necessary relationships.
 
-Если **все четыре** операции имеют порядок `memory_order_seq_cst`, они находятся в едином порядке, согласованном с порядком внутри каждого потока. Чтобы первый работник увидел 0, его чтение `y` должно стоять перед записью `y = 1`. Чтобы второй увидел 0, его чтение `x` должно стоять перед записью `x = 1`. Вместе это требует цикла:
+If **all four** operations use `memory_order_seq_cst`, they are in one total order consistent with each thread’s order. For the first worker to see 0, its load of `y` must precede the store `y = 1`. For the second worker to see 0, its load of `x` must precede the store `x = 1`. Together those requirements form a cycle:
 
 ~~~text
 write x=1 → read y=0 → write y=1 → read x=0 → write x=1
 ~~~
 
-В едином линейном порядке цикла быть не может. Поэтому 0/0 для этой последовательной версии запрещён, хотя другие результаты допустимы. Это не обещание такого же порядка для произвольной смеси с более слабыми операциями.
+A single total order cannot contain a cycle. The outcome 0/0 is therefore forbidden for this sequentially consistent version, although other results are possible. Don’t assume the same guarantee when mixing in weaker operations.
 
-Сохраните как `src/exercises/store_buffer.c`, соберите `cc -std=c17 -O2 -pthread src/exercises/store_buffer.c -o build/store_buffer`.
+Save this as `src/exercises/store_buffer.c` and build it with `cc -std=c17 -O2 -pthread src/exercises/store_buffer.c -o build/store_buffer`.
 
 ~~~c
 #include <pthread.h>
@@ -115,6 +115,6 @@ int main(void)
 }
 ~~~
 
-Здесь `join` делает доступными `seen[]` для `main`, но не меняет чтения, которые уже произошли. `seq_cst=0` — обязательный результат проверки. Вполне возможно и `relaxed=0`: планировщик и оборудование не обязаны показать все допустимые исходы, и 200 запусков не заменяют рассуждение о порядке.
+Here `join` makes `seen[]` visible to `main`, but it cannot change loads that already took place. The test must report `seq_cst=0`. It might also report `relaxed=0`: the scheduler and hardware need not show every allowed outcome, and 200 runs do not replace reasoning about memory order.
 
-**Книга:** Modern C, §§20.3, 20.6–20.7, 21.1–21.4. **Правила языка:** [проект WG14 N3096, §§7.17.3 и 7.28](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf).
+**Further reading:** Modern C, §§20.3, 20.6–20.7, 21.1–21.4. **Language rules:** [WG14 N3096 draft, §§7.17.3 and 7.28](https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf).

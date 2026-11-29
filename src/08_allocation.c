@@ -1,4 +1,4 @@
-/* SIZE_MAX — максимум size_t, а не объём свободной памяти. size_t — беззнаковый тип размеров. */
+/* SIZE_MAX is the maximum of the unsigned size type size_t, not the amount of free memory. */
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -7,11 +7,11 @@ int main(void)
 {
     size_t count = 3;
     int *values = NULL;
-    /* Беззнаковое произведение может закольцеваться. sizeof *values не разыменовывает NULL. */
+    /* Unsigned multiplication can wrap. sizeof *values does not dereference the null pointer. */
     if (count > SIZE_MAX / sizeof *values) {
         return EXIT_FAILURE;
     }
-    /* malloc возвращает неинициализированную память либо NULL; в C приведение void * к int * не требуется. */
+    /* malloc returns uninitialized memory or NULL. C does not require a cast from void * to int *. */
     values = malloc(count * sizeof *values);
     if (values == NULL) {
         fputs("allocation failed\n", stderr);
@@ -26,8 +26,8 @@ int main(void)
         return EXIT_FAILURE;
     }
     /*
-     * При отказе realloc старый блок остаётся жив: прямое values = realloc(...) потеряло бы его адрес.
-     * При успехе старые указатели недействительны, даже если численный адрес не изменился.
+     * If realloc fails, the old block stays alive. Assigning directly to values would lose its address.
+     * On success, old pointers are invalid, even if the numerical address is unchanged.
      */
     int *temporary = realloc(values, larger * sizeof *values);
     if (temporary == NULL) {
@@ -35,15 +35,15 @@ int main(void)
         return EXIT_FAILURE;
     }
     values = temporary;
-    /* Добавленная realloc память не инициализируется автоматически. */
+    /* The extra memory from realloc is not automatically initialized. */
     for (size_t i = count; i < larger; ++i) {
         values[i] = 0;
     }
     printf("first=%d, last=%d, count=%zu\n", values[0], values[larger - 1], larger);
-    /* free завершает время жизни блока. Присваивание NULL не исправляет другие копии старого указателя. */
+    /* free ends the block's lifetime. Assigning NULL does not fix other copies of the old pointer. */
     free(values);
     values = NULL;
-    /* free(NULL) разрешён; повторный free того же ненулевого адреса — UB. */
+    /* free(NULL) is valid. Freeing the same allocation twice is undefined behavior. */
     free(values);
     return EXIT_SUCCESS;
 }

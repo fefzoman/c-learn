@@ -1,53 +1,53 @@
-# 11. Ввод-вывод, разбор данных и обработка ошибок
+# 11. I/O, Parsing, and Error Handling
 
-[Назад](10-struct-layout.md) · [Курс](../README.md) · [Далее](12-compilation-units.md)
+[Previous](10-struct-layout.md) · [Course](../README.md) · [Next](12-compilation-units.md)
 
-**Цель:** проверять контракты библиотечных функций и освобождать ресурсы на каждом пути обработки ошибки.
+**Goal:** Check library function contracts and release resources on every error path.
 
-## Потоки ввода-вывода и владение
+## Streams and ownership
 
-`FILE *` — указатель на объект библиотечного потока ввода-вывода. Этот объект хранит состояние: позицию, параметры буферизации, признаки конца файла и ошибки. Это не просто указатель на байты файла. `fopen` возвращает указатель или NULL; успешному открытию соответствует `fclose`. Потоки `stdin`, `stdout`, `stderr` предоставляет среда выполнения. Файловый дескриптор POSIX от `open` — другой интерфейс с целочисленным обозначением ресурса, не ISO C `FILE *`.
+A `FILE *` points to a library stream object. It holds state such as position, buffering settings, and the end-of-file and error indicators. It is not just a pointer to the file’s bytes. The function `fopen` returns a pointer or null; close a successfully opened stream with `fclose`. The runtime supplies `stdin`, `stdout`, and `stderr`. The integer file descriptor returned by POSIX `open` belongs to a different interface, not ISO C’s `FILE *`.
 
-В Python менеджер контекста организует освобождение ресурсов даже при исключении. В C освобождение задаётся явным порядком выполнения. Единая метка `cleanup` и `goto cleanup` позволяют иметь один путь освобождения при нескольких ошибках. Это не механизм исключений: функции сами выбирают соглашения о кодах результата и передают ошибки вызывающей стороне.
+A Python context manager handles cleanup even if an exception is raised. In C, control flow must explicitly reach the cleanup. A shared `cleanup` label and the statement `goto cleanup` let several error paths use the same code to release resources. This is not exception handling. Functions define their own return conventions and report failures to their callers.
 
 ```mermaid
 flowchart TD
-    A["Получить ресурс"] --> B{"Успех?"}
-    B -->|"нет"| F["Вернуть ошибку"]
-    B -->|"да"| C["Работа с ресурсом"]
-    C --> D["Освобождение: fclose / free"]
-    D --> E["Вернуть код результата"]
+    A["Acquire a resource"] --> B{"Success?"}
+    B -->|"no"| F["Return an error"]
+    B -->|"yes"| C["Use the resource"]
+    C --> D["Release it: fclose / free"]
+    D --> E["Return status"]
 ```
 
-В [11_io.c](../src/11_io.c) используется `tmpfile`: временный файл закрывается и удаляется средой при `fclose`. После записи проверяем `fflush`, затем меняем позицию через `fseek` перед чтением из потока, открытого для чтения и записи. Правила переключения между этими операциями важны: произвольное чередование без нужной синхронизации неверно. Не вызывайте `fflush(stdin)` как переносимый способ очистки ввода.
+The example [11_io.c](../src/11_io.c) creates a temporary file with `tmpfile`; the library removes it when `fclose` closes the stream. After writing, check `fflush`, then use `fseek` to reposition before reading the update stream. Switching between reading and writing has rules; you cannot alternate arbitrarily without the required synchronization. Do not call `fflush(stdin)` as a portable way to clear input.
 
-## EOF приходит после попытки чтения
+## EOF follows a read attempt
 
-`fgetc` возвращает **int**, чтобы представлять прочитанный символ как значение `unsigned char` и специальный признак `EOF` на обычных целевых платформах курса. Сохранять результат сразу в `char` неправильно: можно потерять возможность различать EOF и значение байта.
+The function `fgetc` returns an **int** to represent both a character’s `unsigned char` value and the special result `EOF` on the platforms this course targets. Saving the result directly in a `char` can lose the distinction between EOF and a byte value.
 
-Цикл должен зависеть от результата чтения: `(ch = fgetc(stream)) != EOF`. После остановки проверяем `ferror(stream)`: возврат EOF означает как конец входных данных, так и ошибку. `feof` — признак уже обнаруженного конца, а не прогноз следующего чтения. Конструкция `while (!feof(stream))` часто обрабатывает данные лишний раз.
+Drive the loop with the result of the read: `(ch = fgetc(stream)) != EOF`. After it stops, check `ferror(stream)`: an EOF result can mean either the end of input or a read error. The function `feof` reports an end already detected; it does not predict the next read. A loop such as `while (!feof(stream))` often processes data one time too many.
 
-Для строк `fgets` читает ограниченный фрагмент и сохраняет символ новой строки, если он поместился. Отсутствие этого символа может означать слишком длинную строку или последнюю строку без перевода строки: интерфейс должен выбрать обработку. `fread`/`fwrite` возвращают число полностью обработанных элементов; проверяйте неполное чтение и запись. `fclose` тоже может сообщить о неудаче записи буферизованных данных.
+For lines, `fgets` reads a bounded fragment and keeps the newline if it fits. If there is no newline, you may have a line that is too long or a final line without a newline. The interface must decide how to handle those cases. The functions `fread` and `fwrite` return the number of complete elements read or written; check for short reads and writes. Even `fclose` can report a failure to write buffered data.
 
-## Разбор вместо молчаливого преобразования
+## Parse rather than converting silently
 
-`atoi` не позволяет надёжно различать корректный ноль, мусор и выход за диапазон. [parse.c](../src/project/parse.c) использует `strtol` с основанием 10:
+The function `atoi` does not reliably distinguish a valid zero from junk or an out-of-range value. Instead, [parse.c](../src/project/parse.c) uses `strtol` with base 10:
 
-1. Сбрасывает `errno = 0` перед вызовом.
-2. Проверяет `end == text`: не прочитано ни одной цифры.
-3. Проверяет `ERANGE` и попадание `long` в `INT_MIN…INT_MAX`.
-4. Пропускает разрешённые пробельные символы в конце и требует завершающий ноль.
-5. Только после успешных проверок записывает выходное значение.
+1. Set `errno = 0` before calling.
+2. Check `end == text` to detect that no conversion took place.
+3. Check for `ERANGE` and whether the `long` fits within `INT_MIN…INT_MAX`.
+4. Skip allowed trailing whitespace and require the terminating NUL.
+5. Write the output only after every check succeeds.
 
-`errno` не является универсальным индикатором успеха любой функции: проверять его нужно по контракту конкретного интерфейса, рядом с вызовом. Функции могут оставлять прежнее значение. `perror` полезен лишь когда ошибка действительно отражена в `errno`; другие интерфейсы могут возвращать код ошибки напрямую.
+The variable `errno` is not a universal success indicator. Check it next to the call according to that function’s contract; a function can leave it unchanged. Use `perror` only when the failure is actually reported through `errno`. Other interfaces may return an error code directly.
 
-### Разбор результата: число ещё не весь ввод
+### A number is not the whole input
 
-Пусть перед каждым вызовом `value` равен 123. Для `parse_int(" +0 ", &value)` цифра прочитана и остаток состоит только из пробелов, поэтому функция записывает 0. Для `"12x"` библиотека успешно получает число 12, но `end` указывает на `x`: разбор отвергает аргумент целиком, и `value` остаётся равен 123. Для строки из одних пробелов преобразования нет: `end` равен исходному указателю, а не указателю на конец пробелов. Именно поэтому проверка результата начинается не со сравнения с нулём. Проверки диапазона тоже решают две разные задачи: `ERANGE` относится к `long`, а проверка `INT_MIN…INT_MAX` защищает последующее сужение до `int`.
+Suppose `value` is 123 before each call. With `parse_int(" +0 ", &value)`, a digit is read and the remainder is whitespace, so the function writes 0. With `"12x"`, the library finds the number 12, but `end` points to the `x`. The parser rejects the whole argument and `value` stays 123. On a whitespace-only string, there is no conversion: `end` equals the original pointer, not the end of the whitespace. That is why the first check does not compare the number with zero. The range checks also serve different purposes: `ERANGE` applies to `long`, while the bounds `INT_MIN…INT_MAX` protect the final conversion to `int`.
 
-При чтении из файла потребуется ещё один слой: сначала решить, получена ли **полная запись** (например, одна строка), и только потом передавать её разборщику. Начало длинной строки может само выглядеть как допустимое число; успешный разбор фрагмента не делает строку допустимой. А если чтение остановилось из-за ошибки потока, её нельзя превращать в обычный конец данных.
+Reading from a file requires another step: decide whether you have a **complete record**, such as a full line, before giving it to the parser. The beginning of a long line can look like a valid number. Parsing that fragment successfully does not make the whole line valid. If input stops because of a stream error, do not treat it as normal end-of-file.
 
-## Практика
+## Practice
 
 ```sh
 make build/11_io build/18_numbers
@@ -56,17 +56,17 @@ make build/11_io build/18_numbers
 ./build/18_numbers 12x
 ```
 
-Первый пример выдаёт `lines=2, eof=1`. Утилита для `12x` пишет диагностическое сообщение в `stderr` и завершается с ошибкой. Её устройство будет полностью разобрано в уроке 18.
+The first example prints `lines=2, eof=1`. For `12x`, the number utility writes a diagnostic to `stderr` and exits with a failure status. Lesson 18 walks through the full program.
 
-1. Для функции разбора перечислите поведение `"0"`, `""`, `"  -42  "`, `"1 2"`, очень длинного числа.
-2. Объясните, почему `assert(fclose(stream) == 0)` не подходит для обязательного закрытия файла.
-3. Спроектируйте интерфейс чтения строки, который отличает EOF, ошибку и превышение ограничения длины.
+1. Predict how the parser handles `"0"`, `""`, `"  -42  "`, `"1 2"`, and a very long number.
+2. Explain why `assert(fclose(stream) == 0)` is not a safe way to close a file you must close.
+3. Design a line-reading interface that distinguishes EOF, a read error, and an overlong line.
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-Принимаются `0` и пробельные символы вокруг −42. Остальные входные данные отвергаются; выходной параметр сохраняет прежнее значение. При `NDEBUG` выражение внутри `assert` не выполняется, поэтому ресурс останется незакрытым. Используйте отдельный вызов, затем проверку.
+The parser accepts `0` and whitespace around −42. It rejects the other inputs and leaves the output parameter unchanged. With `NDEBUG`, the expression inside `assert` is not evaluated, so the stream would remain open. Call the function separately, then check its result.
 
 </details>
 
-**Книги:** Effective C, глава 8; Modern C, §§8.1.3, 8.4–8.5, 14.1–14.2, 15.6.
+**Further reading:** Effective C, chapter 8; Modern C, §§8.1.3, 8.4–8.5, 14.1–14.2, 15.6.

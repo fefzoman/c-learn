@@ -1,60 +1,60 @@
-# 04. Объекты, адреса и sizeof
+# 04. Objects, Addresses, and `sizeof`
 
-[Назад](03-expressions.md) · [Курс](../README.md) · [Далее](05-pointers.md)
+[Previous](03-expressions.md) · [Course](../README.md) · [Next](05-pointers.md)
 
-**Цель:** различать объект, его значение, адрес и память самого указателя.
+**Goal:** To distinguish between an object, its value, its address, and the memory allocated for the pointer itself.
 
-## Что такое объект
+## What is an object?
 
-**Объект (object)** в C — область памяти для данных, содержимое которой может представлять значения. Это не обязательно объект с методами: переменная `int`, массив и отдельный элемент массива — объекты. Функция имеет тип, но не является объектом. **Идентификатор (identifier)** — имя в исходном тексте, а **значение (value)** — текущее содержимое объекта, интерпретированное согласно типу.
+An **object** in C is a region of memory that holds data, which can represent values. This is not necessarily an object with methods: a variable of type `int`, an array, and a single element of an array are all objects. A function has a type, but it is not an object. An **identifier** is a name in the source code, and a **value** is the current content of the object, interpreted according to its type.
 
-Объявление `unsigned int value = 0x1234U` задаёт объект с объявленным типом и начальным значением. `&value` получает указатель на него. Для обычной платформы **адрес (address)** можно представлять как положение в виртуальном адресном пространстве процесса. Это не физический адрес оперативной памяти, не постоянный идентификатор и не переносимый ключ для сохранения на диск.
+The declaration `unsigned int value = 0x1234U` creates an object with a declared type and an initial value. `&value` obtains a pointer to it. On a typical platform, an **address** can be represented as a position in the virtual address space of the process. This is not a physical address of RAM, nor is it a permanent identifier or a key that can be saved to disk.
 
-В CPython `id(obj)` связан с деталями реализации идентичности объектов; из этого не следует, что указатель C — аналог Python-числа с идентификатором. C задаёт правила типов, допустимых операций и времени жизни объекта, на который ссылается указатель.
+In CPython, `id(obj)` is related to the details of object identity implementation; this does not mean that a C pointer is equivalent to a Python number with an identifier. C defines the rules for the types of objects that can be referenced by a pointer, as well as the allowed operations and the lifetime of the object.
 
 ```mermaid
 flowchart LR
-    P["Переменная pointer: собственная память"] -->|"хранит указатель"| V["Переменная value: unsigned int"]
-    AP["&pointer: адрес переменной pointer"] --> P
-    AV["&value: адрес переменной value"] --> V
+    P["Variable pointer: its own storage"] -->|"stores a pointer"| V["Variable value: unsigned int"]
+    AP["&pointer: address of pointer"] --> P
+    AV["&value: address of value"] --> V
 ```
 
-У переменной-указателя есть собственный адрес, размер и время жизни. Размер `pointer` и размер `*pointer` — разные вопросы. На распространённой 64-битной платформе указатель на объект часто занимает восемь байтов, `int` — четыре; ISO C не фиксирует эти числа и не обещает одинаковый размер всех разновидностей указателей.
+A pointer variable has its own address, size, and lifetime. The size of `pointer` need not equal the size of the object `*pointer`. On a common 64-bit platform, a pointer to an object often occupies eight bytes, while an `int` occupies four; the ISO C standard does not specify these numbers and does not guarantee the same size for all types of pointers.
 
-## sizeof и представление объекта
+## `sizeof` and Object Representation
 
-`sizeof expression` или `sizeof(type)` возвращает число байтов с типом `size_t`. Для обычного типа выражение не вычисляется: `sizeof(n++)` не увеличивает `n`. Компилятор может предупредить о побочном эффекте, который не будет выполнен. **Исключение — некоторые случаи типов переменного размера**, в частности массивов переменной длины (VLA), где определение размера может требовать вычисления во время выполнения. Основной курс использует массивы фиксированного размера и явное динамическое выделение памяти.
+`sizeof expression` or `sizeof(type)` returns the number of bytes as a `size_t`. For an ordinary fixed-size type, the operand is not evaluated: `sizeof(n++)` does not increment `n`. The compiler may issue a warning about a side effect that will not be executed. **The exception is for some variable-sized types**, particularly arrays of variable length (VLA), where determining the size may require calculations at runtime. The main course uses arrays of fixed size and explicit dynamic memory allocation.
 
-В практическом файле `CHAR_BIT` из `<limits.h>` показывает количество битов **в одном байте C**. При `CHAR_BIT == 8` результат `sizeof value == 4` означает 32 бита памяти объекта. Сам `CHAR_BIT` не задаёт размер `int` или указателя. Различия `CHAR_BIT`, `INT_MAX` и `size_t` собраны в [таблице урока 02](02-numbers.md).
+In a practical file, `CHAR_BIT` from `<limits.h>` shows the number of bits in a single C byte. When `CHAR_BIT == 8`, the result of `sizeof value == 4` means that the object occupies 32 bits of memory. The `CHAR_BIT` itself does not define the size of an `int` or a pointer. The differences between `CHAR_BIT`, `INT_MAX`, and `size_t` are explained in [lesson 02 table](02-numbers.md).
 
-`sizeof` — не запрос «сколько памяти осталось по этому адресу». Для указателя от `malloc` оператор возвращает размер указателя, а размер выделенного блока нужно хранить отдельно. `sizeof(void)` и `sizeof(function)` не являются допустимыми переносимыми конструкциями ISO C, хотя встречаются как расширения компилятора.
+`sizeof` is not a request for "how much memory is left at this address." For a pointer from `malloc`, the operator returns the size of the pointer, while the size of the allocated block must be stored separately. `sizeof(void)` and `sizeof(function)` are not valid, portable ISO C constructs, although they are sometimes used as compiler extensions.
 
-**Представление объекта (object representation)** можно читать через `unsigned char *`. Это специальное разрешение языка для работы с байтами. В [04_addresses.c](../src/04_addresses.c) такой просмотр проходит ровно `sizeof value` байтов; он не меняет исходный тип `value`.
+The **object representation** can be read using `unsigned char *`. This is a special language feature for working with bytes. In [04_addresses.c](../src/04_addresses.c), this reads exactly `sizeof value` bytes; it does not change the original type of `value`.
 
-Для печати указателя на объект используйте `%p` и `(void *)pointer`. Формат адреса определяется реализацией; адреса могут меняться между запусками. Побайтовый вывод числа `0x1234U` на обычной машине с порядком от младшего байта к старшему (little-endian) начнётся с `34 12`, при обратном порядке (big-endian) расположение другое. Возможные байты заполнения не имеют полезного числового смысла.
+To print a pointer to an object, use `%p` and `(void *)pointer`. The format of the address is implementation-dependent; addresses may change between runs. Printing the number `0x1234U` byte by byte on a typical little-endian machine will start with `34 12`, while on a big-endian machine, the order will be reversed. Any padding bytes carry no useful numerical information.
 
-### Один объект, разные значения выражений
+### One object, different expression values
 
-В `unsigned int value = 0x1234U; unsigned int *p = &value;` выражение `&p` указывает на переменную `p`, а `p` хранит адрес `value`. Запись `*p = 1U` меняет значение `value`; при этом сам `p` не меняется. Напротив, `p = NULL` меняет только указатель: `value` всё ещё равен 1. После этой записи `sizeof *p` по-прежнему равно `sizeof(unsigned int)`, потому что для этого фиксированного типа операнд не вычисляется. Обычное чтение `*p` было бы недопустимо. Так можно отличить выражение, которое использует только **тип**, от выражения, которое обращается к **объекту**.
+In the code snippet `unsigned int value = 0x1234U; unsigned int *p = &value;`, the expression `&p` refers to the variable `p`, while `p` stores the address of `value`. The assignment `*p = 1U` modifies the value of `value`; however, `p` itself remains unchanged. Conversely, `p = NULL` only modifies the pointer: `value` still equals 1. After this assignment, `sizeof *p` remains equal to `sizeof(unsigned int)`, because the operand of this fixed type is not evaluated. It would be incorrect to read `*p` in this case. This allows us to distinguish between an expression that uses only the **type**, and an expression that refers to an **object**.
 
-## Практика
+## Practice
 
 ```sh
 make build/04_addresses
 ./build/04_addresses
 ```
 
-Найдите в выводе адрес исходного объекта, значение указателя и адрес самого указателя. Первые два должны обозначать один объект. Предсказывать конкретные адреса не нужно.
+Find the address of the original object, the value of the pointer, and the address of the pointer itself in the output. The first two should refer to the same object. You don't need to predict specific addresses.
 
-1. Замените тип значения на `unsigned long`, исправив формат `%u` на `%lu`. Сравните размер объекта и размер указателя.
-2. Временно замените `sizeof n` на `sizeof(n++)`. Проверьте, что `n` остался 5, и прочитайте предупреждение, если оно появилось.
-3. Объясните, почему сохранённый адрес нельзя использовать после перезапуска программы.
+1. Replace the value type with `unsigned long`, changing the format `%u` to `%lu`. Compare the size of the object and the size of the pointer.
+2. Temporarily replace `sizeof n` with `sizeof(n++)`. Check that `n` remains 5, and read any warning message that appears.
+3. Explain why the saved address cannot be used after restarting the program.
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-`sizeof *pointer` меняется вместе с типом объекта, на который направлен указатель. `sizeof pointer` задаётся типом указателя и платформой. Адрес имеет смысл в контексте живого объекта и текущего выполнения; после перезапуска нет ни прежнего объекта, ни гарантии прежнего распределения адресов.
+`sizeof *pointer` changes along with the type of object to which the pointer points. `sizeof pointer` is determined by the type of the pointer and the platform. An address makes sense in the context of a running object and the current execution; after restarting, there is no previous object, nor any guarantee of the previous address allocation.
 
 </details>
 
-**Книга:** глава 2, *Entities*, *Pointer*; глава 4, *sizeof Operator*; глава 8, *Endian*.
+**Further reading:** Chapter 2, *Entities*, *Pointer*; Chapter 4, *sizeof Operator*; Chapter 8, *Endian*.

@@ -1,20 +1,20 @@
-# C для Python-разработчика
+# C for Python Developers
 
-Курс на русском для человека, который уже умеет программировать. Основной акцент — на типах, представлении данных, памяти, контрактах функций и сборке. При первом определении рядом с русским термином приводится английское название, например «указатель (pointer)» или «время жизни объекта (object lifetime)». Дальнейшее объяснение использует русские термины; имена API, код и названия разделов книг сохраняются в оригинале.
+In Python, you can append to a list without knowing where its storage lives. In C, you decide how much memory to allocate, who owns it, and when to release it. This English-language course is for programmers who know Python and want to understand those decisions. It focuses on types, data representation, memory, function contracts, and how programs are built.
 
-Материал дополнен по **Effective C, 2nd Edition** (Robert C. Seacord) и **Modern C, 3rd Edition** (Jens Gustedt) из [books](books). У каждой книги есть EPUB и PDF. [Карта книг](lessons/book-map.md) показывает, какие разделы использованы и какие темы добавлены к исходному запросу. Читать книги целиком перед курсом не требуется.
+The course draws on Robert C. Seacord’s *Effective C*, 2nd edition, and Jens Gustedt’s *Modern C*, 3rd edition. Both books are available as EPUB and PDF in [books](books). The [reading map](lessons/book-map.md) points to the sections used in each lesson. You don’t need to read either book before starting.
 
-## Как заниматься
+## How to use the course
 
-Идите по порядку. На урок отведите ориентировочно 45–90 минут, на итоговый проект — несколько занятий. Сначала предскажите результат примера, затем запустите его, объясните расхождения и выполните упражнения. Сверяйтесь с раскрывающейся самопроверкой после собственной попытки. Новые практические `.c` и `.h` тоже сохраняйте в `src`, например в `src/exercises`.
+Work through the lessons in order. Allow roughly 45–90 minutes per lesson and several sessions for the final project. Predict what an example will do before running it, explain any differences, and then try the exercises. Open the self-check only after making your own attempt. Save new practice files under `src`, for example in `src/exercises`.
 
-В разборах не запоминайте только результат. Проследите, в каком типе происходит вычисление, какой объект ещё жив или какое событие делает данные доступными. Затем измените одно условие — границу массива, входное число или порядок действий — и объясните, почему прежний вывод сохраняется или перестаёт быть верным.
+Don’t just memorize the output. Ask which type an expression is evaluated in, which objects are still alive, or which event makes data visible to another thread. Then change one condition, such as an array bound, an input value, or the order of operations, and explain why the result does or doesn’t change.
 
-Основной путь использует **C17**, отдельный урок показывает **C23**. Это позволяет изучать современный стиль C без зависимости всех примеров от полноты поддержки C23. Различия версий отмечены в тексте. Основные примеры рассчитаны на обычные программы со стандартной библиотекой в macOS/Linux с Clang или GCC, GNU Make и Python 3 для проверок. В Windows удобнее использовать WSL; команды для сборки напрямую через MSVC здесь не приведены.
+The main track uses **C17**. A separate lesson covers **C23**, so you don’t need full C23 support for the other examples. The examples use the standard C library and are intended for macOS or Linux with Clang or GCC and GNU Make. The checks use Python 3. On Windows, use WSL; the course does not cover building directly with MSVC.
 
-## Быстрый старт
+## Quick start
 
-Все команды в курсе выполняются **из корня проекта**. Сначала проверьте имеющиеся инструменты:
+Run the commands from the repository root:
 
 ```sh
 cc --version
@@ -25,7 +25,9 @@ make
 make check
 ```
 
-[Makefile](Makefile) содержит команды сборки. `make` собирает обычные примеры; `make check` дополнительно запускает их, проверяет разбор чисел, рост динамического массива и поведение командной строки. Python используется только для запуска проверок; весь изучаемый C-код находится в `src`.
+The [Makefile](Makefile) defines the build targets. `make` builds the main examples. The `make check` target is intended to run them and check integer parsing, dynamic array growth, and command-line behavior. The C code you’ll study is all in `src`.
+
+**Checkout note:** The Makefile references `tools/check.py`, which is not included in this checkout. The examples still build, and you can run the project’s C unit tests directly with `make build/test_project` followed by `./build/test_project`.
 
 ```sh
 make build/06_arrays
@@ -36,74 +38,74 @@ make c23
 ./build/c23/16_checked
 ```
 
-`make check-sanitize` использует AddressSanitizer и UndefinedBehaviorSanitizer и отдельную папку `build/sanitize`. Для C23 нужны поддержка языка компилятором и соответствующие заголовки; подробности в [уроке 16](lessons/16-c23.md). Намеренно ошибочные программы собираются только через `make ub` и запускаются вручную по [уроку 15](lessons/15-debugging.md).
+`make check-sanitize` uses AddressSanitizer and UndefinedBehaviorSanitizer in a separate build directory, `build/sanitize`. The C23 examples need compiler and header support; see [lesson 16](lessons/16-c23.md). The deliberately faulty programs are built separately with `make ub` and run manually as described in [lesson 15](lessons/15-debugging.md).
 
-При смене параметров компиляции используйте новую папку сборки, например `make BUILD=build/release CFLAGS='-O2 -g' check`: Make не отслеживает изменение параметров как зависимость. Выбор компилятора: `make CC=clang`; для отдельно установленной версии GCC укажите её имя через `CC`.
+When changing build flags, use a new build directory, for example `make BUILD=build/release CFLAGS='-O2 -g' check`. Make doesn’t track flag changes as dependencies. Select a compiler with `make CC=clang`, or set `CC` to the executable name of the GCC version you installed.
 
-## Уроки
+## Lessons
 
-| № | Урок | Практика |
+| No. | Lesson | Practice |
 |---|---|---|
-| 01 | [Модель C и первый запуск](lessons/01-model-and-tools.md) | [Вводный пример](src/01_intro.c) |
-| 02 | [Целые числа, биты, преобразования и плавающая точка](lessons/02-numbers.md) | [Числа](src/02_integers.c) |
-| 03 | [Выражения, функции и управление выполнением](lessons/03-expressions.md) | [Выражения](src/03_expressions.c) |
-| 04 | [Объекты, адреса и sizeof](lessons/04-objects-addresses.md) | [Адреса](src/04_addresses.c) |
-| 05 | [Указатели, разыменование и const](lessons/05-pointers.md) | [Указатели](src/05_pointers.c) |
-| 06 | [Массивы и их преобразование в указатели](lessons/06-arrays.md) | [Массивы](src/06_arrays.c) |
-| 07 | [Область видимости, время жизни, стек и куча](lessons/07-lifetime.md) | [Время жизни](src/07_lifetime.c) |
-| 08 | [malloc, free, realloc и владение памятью](lessons/08-allocation.md) | [Выделение памяти](src/08_allocation.c) |
-| 09 | [Строки, буферы и UTF-8](lessons/09-strings.md) | [Строки](src/09_strings.c) |
-| 10 | [Структуры, выравнивание, enum и union](lessons/10-struct-layout.md) | [Расположение данных](src/10_layout.c) |
-| 11 | [Ввод-вывод, разбор данных и обработка ошибок](lessons/11-io-errors.md) | [Ввод-вывод](src/11_io.c), [разбор чисел](src/project/parse.c) |
-| 12 | [Препроцессор и единицы трансляции](lessons/12-compilation-units.md) | [Модуль](src/modules/main.c), [реализация](src/modules/counter.c) |
-| 13 | [Компоновщик, библиотеки и ABI](lessons/13-linker-abi.md) | [ABI](src/13_abi.c), [заголовок](src/modules/counter.h) |
-| 14 | [Неопределённое поведение и эффективный тип](lessons/14-undefined-behavior.md) | [Представление данных](src/14_representation.c) |
-| 15 | [Отладчик, санитайзеры и тесты](lessons/15-debugging.md) | [Проверки](src/15_assertions.c), [ошибочные примеры](src/unsafe) |
-| 16 | [Что меняет C23](lessons/16-c23.md) | [C23](src/16_c23.c), [проверяемая арифметика](src/16_checked.c) |
-| 17 | [Функции обратного вызова, квалификаторы и производительность](lessons/17-callbacks-qualifiers.md) | [Обратный вызов](src/17_callbacks.c) |
-| 18 | [Проект: утилита с динамическим массивом](lessons/18-project.md) | [Проект](src/project/main.c), [тесты](src/project/test_project.c) |
-| 19 | [Потоки выполнения и атомарные операции](lessons/19-threads-atomics.md) | [Потоки](src/19_threads.c), отдельный `make threads` |
+| 01 | [The C model and your first build](lessons/01-model-and-tools.md) | [Introductory example](src/01_intro.c) |
+| 02 | [Integers, bits, conversions, and floating point](lessons/02-numbers.md) | [Numbers](src/02_integers.c) |
+| 03 | [Expressions, functions, and control flow](lessons/03-expressions.md) | [Expressions](src/03_expressions.c) |
+| 04 | [Objects, addresses, and `sizeof`](lessons/04-objects-addresses.md) | [Addresses](src/04_addresses.c) |
+| 05 | [Pointers, dereferencing, and `const`](lessons/05-pointers.md) | [Pointers](src/05_pointers.c) |
+| 06 | [Arrays and array-to-pointer conversion](lessons/06-arrays.md) | [Arrays](src/06_arrays.c) |
+| 07 | [Scope, lifetime, the stack, and the heap](lessons/07-lifetime.md) | [Lifetime](src/07_lifetime.c) |
+| 08 | [`malloc`, `free`, `realloc`, and ownership](lessons/08-allocation.md) | [Allocation](src/08_allocation.c) |
+| 09 | [Strings, buffers, and UTF-8](lessons/09-strings.md) | [Strings](src/09_strings.c) |
+| 10 | [Structs, alignment, enums, and unions](lessons/10-struct-layout.md) | [Data layout](src/10_layout.c) |
+| 11 | [I/O, parsing, and error handling](lessons/11-io-errors.md) | [I/O](src/11_io.c), [integer parsing](src/project/parse.c) |
+| 12 | [The preprocessor and translation units](lessons/12-compilation-units.md) | [Module entry point](src/modules/main.c), [implementation](src/modules/counter.c) |
+| 13 | [The linker, libraries, and the ABI](lessons/13-linker-abi.md) | [ABI](src/13_abi.c), [header](src/modules/counter.h) |
+| 14 | [Undefined behavior and effective type](lessons/14-undefined-behavior.md) | [Object representation](src/14_representation.c) |
+| 15 | [Debuggers, sanitizers, and tests](lessons/15-debugging.md) | [Assertions](src/15_assertions.c), [deliberately faulty examples](src/unsafe) |
+| 16 | [What changes in C23](lessons/16-c23.md) | [C23](src/16_c23.c), [checked arithmetic](src/16_checked.c) |
+| 17 | [Callbacks, qualifiers, and performance](lessons/17-callbacks-qualifiers.md) | [Callbacks](src/17_callbacks.c) |
+| 18 | [Project: A command-line tool with a dynamic array](lessons/18-project.md) | [Project](src/project/main.c), [tests](src/project/test_project.c) |
+| 19 | [Threads and atomic operations](lessons/19-threads-atomics.md) | [Threads](src/19_threads.c), built with `make threads` |
 
-Уроки 20–27 дополняют основной маршрут: они рассчитаны на читателя, который уже прошёл уроки 01–19.
+Lessons 20–27 build on the main track:
 
-| № | Углублённый урок | Практика |
+| No. | Advanced lesson | Practice |
 |---|---|---|
-| 20 | [Численные функции, время и среда процесса](lessons/20-runtime-numerics.md) | UTC-отметка и режим округления |
-| 21 | [Текстовые и двоичные потоки](lessons/21-stream-formats.md) | [Двоичная запись](src/21_binary.c), преобразование разрезанного UTF-8 |
-| 22 | [Вариативные и обобщённые интерфейсы](lessons/22-generic-interfaces.md) | Журнал с местом вызова и `_Generic` |
-| 23 | [Размер во время выполнения и дополнения C23](lessons/23-storage-extensions.md) | Динамическая матрица и фиксированный `enum` |
-| 24 | [Переходы, сигналы и синхронизация](lessons/24-control-concurrency.md) | [Производитель и потребитель](src/24_mailbox.c), публикация release/acquire |
-| 25 | [Стиль, компоненты и диагностика](lessons/25-engineering.md) | Статический анализ и профиль обхода массива |
-| 26 | [Рекурсивный спуск](lessons/26-recursive-descent.md) | [Разбор вложенных групп](src/26_groups.c), ошибки и предел глубины |
-| 27 | [Жизненный цикл потоков и согласованность](lessons/27-thread-lifecycle.md) | [Отсоединённые потоки](src/27_detached.c), живучесть и сравнение порядков памяти |
+| 20 | [Numerical functions, time, and the process environment](lessons/20-runtime-numerics.md) | UTC timestamps and rounding modes |
+| 21 | [Text and binary streams](lessons/21-stream-formats.md) | [Binary records](src/21_binary.c), decoding UTF-8 across chunk boundaries |
+| 22 | [Variadic and generic interfaces](lessons/22-generic-interfaces.md) | Call-site logging and `_Generic` |
+| 23 | [Runtime sizes and C23 additions](lessons/23-storage-extensions.md) | Dynamic matrices and fixed underlying enum types |
+| 24 | [Nonlocal jumps, signals, and synchronization](lessons/24-control-concurrency.md) | [Producer and consumer](src/24_mailbox.c), release/acquire publication |
+| 25 | [Style, components, and diagnostics](lessons/25-engineering.md) | Static analysis and profiling array traversal |
+| 26 | [Recursive descent](lessons/26-recursive-descent.md) | [Parsing nested groups](src/26_groups.c), errors and depth limits |
+| 27 | [Thread lifecycle and memory consistency](lessons/27-thread-lifecycle.md) | [Detached threads](src/27_detached.c), liveness and memory orders |
 
 ```mermaid
 flowchart TD
-    A["01–03: модель, типы, выражения"] --> B["04–06: объекты, указатели, массивы"]
-    B --> C["07–10: время жизни, владение, расположение данных"]
-    C --> D["11–13: ввод-вывод, компиляция, компоновщик, ABI"]
-    D --> E["14–17: неопределённое поведение, инструменты, C23"]
-    E --> F["18: самостоятельное расширение проекта"]
-    F --> G["19: введение в многопоточность"]
+    A["01–03: Model, types, expressions"] --> B["04–06: Objects, pointers, arrays"]
+    B --> C["07–10: Lifetime, ownership, data layout"]
+    C --> D["11–13: I/O, compilation, linking, ABI"]
+    D --> E["14–17: Undefined behavior, tools, C23"]
+    E --> F["18: Extend the project"]
+    F --> G["19: Introduction to threading"]
 ```
 
-## Покрытие обязательных понятий
+## Where to find core concepts
 
-| Понятие | Основной урок |
+| Concept | Lesson |
 |---|---|
-| Представление целых чисел — representation of integers | 02 |
-| Адрес — address; размер — sizeof | 04 |
-| Указатель — pointer | 05 |
-| Массивы — arrays; преобразование в указатель — array decay | 06 |
-| Стек — stack; кадр стека — stack frame; куча — heap; время жизни объекта — object lifetime | 07–08 |
-| malloc / free | 08 |
-| Структура — struct; выравнивание — alignment | 10 |
-| Единицы компиляции — compilation units | 12 |
-| Компоновщик — linker; двоичный интерфейс — ABI | 13 |
-| Неопределённое поведение — undefined behavior | 14–15 |
+| Integer representation | 02 |
+| Addresses and `sizeof` | 04 |
+| Pointers | 05 |
+| Arrays and array decay | 06 |
+| Stack, stack frames, heap, and object lifetime | 07–08 |
+| `malloc` and `free` | 08 |
+| Structs and alignment | 10 |
+| Translation units | 12 |
+| The linker and ABI | 13 |
+| Undefined behavior | 14–15 |
 
-[Глоссарий](lessons/glossary.md) — русские определения и английские соответствия с переходами к урокам. [Карта книг и источников](lessons/book-map.md) — пояснение дополнений и навигация для углубления.
+For definitions and lesson links, see the [glossary](lessons/glossary.md). For further reading and how the lessons draw on the two books, see the [reading map](lessons/book-map.md).
 
-## Критерий завершения
+## How to tell you’re done
 
-Вы можете объяснить, почему размер массива отличается от размера указателя, восстановить владение и время жизни по коду, найти риск переполнения до `malloc`, отделить ошибку компиляции от ошибки компоновки и исправить причину сообщения санитайзера. Затем добавьте чтение чисел из файла в итоговый проект и сохраните его контракты и проверки.
+You should be able to explain why an array and a pointer can have different sizes, trace ownership and lifetime through a program, spot a multiplication that could overflow before `malloc`, distinguish a compiler error from a linker error, and fix the cause of a sanitizer report. Then extend the final project to read numbers from a file without breaking its contracts or checks.

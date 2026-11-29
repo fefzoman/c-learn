@@ -1,60 +1,60 @@
-# 03. Выражения, функции и управление выполнением
+# 03. Expressions, Functions, and Control Flow
 
-[Назад](02-numbers.md) · [Курс](../README.md) · [Далее](04-objects-addresses.md)
+[Previous](02-numbers.md) · [Course](../README.md) · [Next](04-objects-addresses.md)
 
-**Цель:** понимать передачу аргументов, побочные эффекты и упорядоченность вычислений; не переносить в C порядок вычислений Python.
+**Goal:** Understand argument passing, side effects, and evaluation order. Do not assume C evaluates expressions in the same order as Python.
 
-## Функции и значения
+## Functions and Values
 
-Объявление `int doubled(int value)` задаёт тип функции: аргумент `int`, результат `int`. C передаёт аргументы **по значению (pass by value)**. Вызванная функция получает копию значения, даже если это значение — указатель. Изменение локального параметра не меняет переменную вызывающей стороны. Структуру тоже можно передать и вернуть по значению.
+The declaration `int doubled(int value)` defines the function's type: an argument of type `int` and a return value of type `int`. In C, arguments are passed **by value**. When a function is called, it receives a copy of the value, even if that value is a pointer. Modifying a local parameter does not affect the variable in the calling function. Structures can also be passed and returned by value.
 
-`void` в типе результата означает отсутствие возвращаемого значения; `void` как единственный элемент списка параметров означает отсутствие параметров. В C17 объявление `int f()` не задаёт прототип с числом и типами параметров, поэтому пишем `int f(void)`. В C23 смысл пустого списка изменён: он означает отсутствие параметров.
+`void` in the return type means that the function does not return a value; `void` as the only element in the parameter list means that the function takes no parameters. In C17, the declaration `int f()` does not specify the number or types of parameters, so we write `int f(void)`. In C23, the meaning of an empty parameter list has been changed: it means that the function takes no parameters.
 
-В Python `return` без значения даёт `None`; в C вызов функции с типом результата `void` нельзя использовать как обычное значение. Возвращаемый указатель требует отдельного рассуждения о времени жизни объекта, на который он указывает.
+In Python, `return` without a value returns `None`; in C, a function with a `void` return type cannot be used as a regular value. Returning a pointer requires separate consideration of the lifetime of the object it points to.
 
-## Приоритет — не порядок исполнения
+## Precedence is not evaluation order
 
-**Приоритет операторов (operator precedence)** определяет группировку: умножение связывается сильнее сложения. **Ассоциативность (associativity)** разрешает одинаковые приоритеты. Они не устанавливают общий порядок вычисления операндов. В Python аргументы вычисляются слева направо; в C нельзя полагаться на порядок вычисления аргументов `f(g(), h())`.
+**Operator precedence** determines the grouping: multiplication binds more tightly than addition. **Associativity** determines grouping when operators have the same precedence. Neither determines a general order of operand evaluation. In Python, arguments are evaluated from left to right; in C, you cannot rely on the order of evaluation of arguments in `f(g(), h())`.
 
-**Побочный эффект (side effect)** — например, изменение объекта или ввод-вывод. Отношение **«упорядочено перед» (sequenced before)** означает гарантированную упорядоченность вычислений. У `&&` и `||` левый операнд вычисляется первым; правый вычисляется только при необходимости. Это называют сокращённым вычислением логических выражений. У `?:` сначала вычисляется условие, затем только одна из ветвей. Вычисление одного полного выражения также завершается до вычисления следующего.
+A **side effect** is, for example, modifying an object or performing I/O. The **"sequenced before"** relationship means that the order of calculations is guaranteed. For `&&` and `||`, the left operand is evaluated first; the right operand is only evaluated if necessary. This is called the short-circuit evaluation of logical expressions. For `?:`, the condition is evaluated first, and then only one of the branches is executed. One full expression is also evaluated before the next.
 
 ```mermaid
 flowchart TD
-    A["Левый операнд &&"] --> B{"Истина?"}
-    B -->|"да"| C["Вычислить правый операнд"]
-    B -->|"нет"| D["Результат — ложь"]
+    A["Left operand of &&"] --> B{"True?"}
+    B -->|"yes"| C["Evaluate the right operand"]
+    B -->|"no"| D["Result: false"]
 ```
 
-`i++` даёт прежнее значение и увеличивает `i`; `++i` даёт увеличенное значение. В записи `f(i++, i++)` изменения одного скалярного объекта не упорядочены друг относительно друга. В C это приводит к неопределённому поведению. Скобки вокруг аргументов не помогают. Разнесите изменения по отдельным инструкциям.
+`i++` yields the original value and increments `i`; `++i` provides the incremented value. In the expression `f(i++, i++)`, the changes to the scalar object are not ordered relative to each other. This leads to undefined behavior in C. The parentheses around the arguments do not help. Put the changes in separate full expressions.
 
-У `f(g(), h())`, где `g` и `h` только печатают разные метки и возвращаются, возможны оба порядка меток — это не ошибка само по себе. А у `f(i++, i++)` нельзя просто перечислить два допустимых порядка: конфликтующие изменения одного объекта не упорядочены, так что язык не гарантирует ни одного результата. Если нужно вызвать функцию с двумя последовательными значениями, запишите `int first = i++;`, затем `int second = i++;` и только после этого `f(first, second)` (при условии, что оба увеличения представимы). Теперь порядок задают полные выражения, а не порядок аргументов.
+In the case of `f(g(), h())`, where `g` and `h` simply print different labels and return, both label orders are possible, and this is not an error in itself. However, in `f(i++, i++)`, it is not possible to simply list two valid orders: conflicting changes to the same object are not ordered, so the language does not guarantee any result. If you need to call a function with two consecutive values, use `int first = i++;`, then `int second = i++;`, and only then `f(first, second)` (provided that both increments are valid). Now, the order is determined by the full expressions, not the order of the arguments.
 
-## Синтаксис, который быстро окупается
+## Syntax that pays off quickly
 
-В условии ноль означает ложь, ненулевое скалярное значение — истину. В C17 `bool` предоставляет `<stdbool.h>`. `=` выполняет присваивание, `==` — сравнение. Присваивание является выражением, поэтому случайное `if (x = 1)` допустимо синтаксически и обычно вызывает предупреждение.
+In C, zero means false, and a non-zero scalar value means true. In C17, `bool` is provided by `<stdbool.h>`. `=` performs assignment, and `==` performs comparison. Assignment is an expression, so a statement like `if (x = 1)` is syntactically valid and usually triggers a warning.
 
-`for (init; condition; step)` выполняет инициализацию один раз, затем проверяет условие перед каждой итерацией. `continue` в `for` переходит к шагу изменения счётчика, затем к условию. `switch` без `break` продолжает выполнение следующей ветки: такое **сквозное выполнение (fallthrough)** нужно делать намеренно. `goto` иногда удобно использовать для единого пути освобождения ресурсов; пример будет в уроке 11.
+`for (init; condition; step)` initializes once, then checks the condition before each iteration. `continue` in a `for` loop goes to the step expression and then to the condition. A `switch` statement without `break` continues to the next case: this **fallthrough** behavior must be intentional. `goto` can be useful for a single resource release path; an example will be in lesson 11.
 
-## Практика
+## Practice
 
-[03_expressions.c](../src/03_expressions.c) показывает передачу по значению, сокращённое вычисление логических выражений и простые циклы.
+[03_expressions.c](../src/03_expressions.c) demonstrates passing by value, short-circuit evaluation, and simple loops.
 
 ```sh
 make build/03_expressions
 ./build/03_expressions
 ```
 
-Ожидайте `x=7, returned=14`, только `checked=0`, затем `total=8` и `before=7, after=9, x=9`.
+Expect `x=7, returned=14`, with only `checked=0`, then `total=8` and `before=7, after=9, x=9`.
 
-1. Замените `&&` на `||` и предскажите вызовы `nonzero`.
-2. Перепишите цикл через `while`, сохранив поведение `continue`.
-3. Объясните, почему нельзя проверять границы после обращения к элементу массива и почему `index < count && values[index] > 0` задаёт правильный порядок при корректных `values`, `count` и неотрицательном индексе.
+1. Replace `&&` with `||` and predict the `nonzero` calls.
+2. Rewrite the loop using `while`, preserving the behavior of `continue`.
+3. Explain why it's not possible to check the boundaries after accessing an array element and why `index < count && values[index] > 0` correctly defines the order when `values`, `count`, and the index are valid.
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-При `||` второй вызов нужен, потому что первый вернул ложь. В `while` нужно самостоятельно продвинуть счётчик перед `continue`, иначе легко получить бесконечный цикл. Сокращённое вычисление предотвращает доступ за границей только при корректной проверке индекса и длины, включая нижнюю границу и правила преобразования знаковых и беззнаковых типов.
+With `||`, the second call is necessary because the first returns false. In the `while` loop, the counter must be advanced manually before `continue` to avoid an infinite loop. Short-circuit evaluation prevents out-of-bounds access only when the index and length are correctly checked, including the lower bound and rules for converting signed and unsigned types.
 
 </details>
 
-**Книга:** главы 4–5, *Order of Evaluation*, *Selection Statements*, *Iteration Statements*.
+**Further reading:** chapters 4–5, *Order of Evaluation*, *Selection Statements*, *Iteration Statements*.

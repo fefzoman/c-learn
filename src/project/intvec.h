@@ -1,4 +1,4 @@
-/* Защита от повторной обработки заголовка в одной единице трансляции. */
+/* The guard prevents repeated inclusion within a translation unit. */
 #ifndef C_LEARN_INTVEC_H
 #define C_LEARN_INTVEC_H
 
@@ -6,10 +6,10 @@
 #include <stddef.h>
 
 /*
- * Владеет data: инициализация через {0}, освобождение через intvec_destroy.
- * Инварианты: len <= cap; cap == 0 тогда и только тогда, когда data == NULL.
- * Элементы [0, len) инициализированы. Копирование структуры не клонирует блок;
- * две владеющие копии недопустимы. Указатели на элементы не сохраняют через рост.
+ * Owns data. Initialize with {0} and release with intvec_destroy.
+ * Invariants: len <= cap; cap == 0 if and only if data == NULL.
+ * Elements in [0, len) are initialized. Copying the struct does not copy the allocation;
+ * do not create two owners or keep pointers into the block across growth.
  */
 typedef struct {
     int *data;
@@ -17,10 +17,10 @@ typedef struct {
     size_t cap;
 } IntVec;
 
-/* v — ненулевой указатель на корректный IntVec. При отказе прежнее состояние сохраняется. */
+/* v must be a non-null pointer to a valid IntVec. On failure, the previous state is unchanged. */
 bool intvec_push(IntVec *v, int value);
 
-/* v должен быть действителен; возвращает пустое состояние, поэтому повторный destroy разрешён. */
+/* v must be valid. The call resets it to empty, so it is safe to call again. */
 void intvec_destroy(IntVec *v);
 
 #endif

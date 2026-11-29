@@ -1,80 +1,80 @@
-# 19. Потоки выполнения, атомарные операции и согласованность памяти
+# 19. Threads, Atomic Operations, and Memory Consistency
 
-[Назад](18-project.md) · [Курс](../README.md) · [Глоссарий](glossary.md) · [Далее](20-runtime-numerics.md)
+[Previous](18-project.md) · [Course](../README.md) · [Glossary](glossary.md) · [Next](20-runtime-numerics.md)
 
-**Цель:** распознавать гонку данных и объяснять, что именно синхронизирует потоки. Это дополнительный урок по Modern C, главы 20–21; нужен весь основной путь до урока 18.
+**Goal:** Recognize a data race and explain what synchronizes the threads. This lesson draws on chapters 20–21 of Modern C and assumes you’ve completed lessons 01–18.
 
-## Общая память и отдельное выполнение
+## Shared memory, separate execution
 
-**Потоки выполнения (threads)** одного процесса совместно используют адресное пространство и могут иметь указатели на одни объекты. У каждого есть собственная последовательность выполнения и обычно стек. Ссылаться из рабочего потока на локальную переменную вызывающей функции можно только пока этот объект жив; запуск потока не продлевает время жизни автоматически. Здесь слово «поток» означает поток выполнения, а не поток ввода-вывода из урока 11.
+**Threads** in one process share its address space and can hold pointers to the same objects. Each has its own sequence of execution and typically its own stack. A worker can access a caller’s local variable only while that object is alive. Starting a thread does not extend the object’s lifetime. An execution thread is not the I/O stream discussed in lesson 11.
 
-Не переносите предположения о среде Python или GIL на C. **Гонка данных (data race)** возникает при конфликтующих действиях разных потоков над одной ячейкой памяти: хотя бы одно действие изменяет её, хотя бы одно является неатомарным и нет нужной упорядоченности между ними. В C гонка данных ведёт к неопределённому поведению. Это сильнее, чем просто «иногда теряется увеличение счётчика».
+Don’t transfer assumptions about the Python runtime or the GIL to C. A **data race** occurs when different threads make conflicting accesses to the same memory location, at least one access changes it, at least one is non-atomic, and neither is ordered before the other by happens-before. In C, a data race is undefined behavior. That is a stronger claim than “a counter increment might sometimes be lost.”
 
-**Состояние гонки (race condition)** — более широкая логическая проблема зависимости от порядка и момента выполнения: она возможна и в программе без гонки данных. Например, две раздельные атомарные операции «проверить остаток» и «списать» ещё не образуют единую транзакцию.
+A **race condition** is any logical problem that depends on the timing and order in which things happen. It can occur even in a program with no data race. Two separate atomic operations to check a balance and then debit it, for example, do not form one transaction.
 
-## Отношение предшествования и синхронизация
+## Happens-before and synchronization
 
-Внутри потока рассуждение опирается на упорядоченность вычислений. Синхронизация между потоками добавляет связи; вместе они позволяют строить **отношение предшествования (happens-before)**. Задержка по часам и `sleep` такой связи сами по себе не создают.
+Within a thread, reason about which computations are sequenced before others. Synchronization supplies ordering across threads. Together these relations let you establish **happens-before**. A delay on the clock or a call to `sleep` does not by itself establish that relation.
 
 ```mermaid
 flowchart TD
-    A["main: инициализация общих данных"] --> B["Запуск потока 1"]
-    A --> C["Запуск потока 2"]
-    B --> D["Атомарное увеличение счётчика"]
-    C --> E["Атомарное увеличение счётчика"]
-    D --> J["main: ожидание завершения обоих потоков"]
+    A["main: initialize shared data"] --> B["Start thread 1"]
+    A --> C["Start thread 2"]
+    B --> D["Atomically increment the counter"]
+    C --> E["Atomically increment the counter"]
+    D --> J["main: join both threads"]
     E --> J
-    J --> R["Чтение окончательного результата"]
+    J --> R["Read the final result"]
 ```
 
-**Мьютекс (mutex)** защищает критическую секцию и инвариант из нескольких полей, если все обращения соблюдают один протокол блокировки. **Условная переменная (condition variable)** позволяет ждать выполнения условия; проверяйте условие в цикле под мьютексом, поскольку пробуждение не гарантирует, что оно всё ещё истинно. Для предотвращения **взаимной блокировки (deadlock)** задавайте согласованный порядок захвата блокировок. Потоковая продолжительность хранения отделяет данные каждого потока, но указатель на них тоже требует соблюдения времени жизни.
+A **mutex** protects a critical section and can preserve an invariant across several fields if every access follows the same locking protocol. A **condition variable** lets a thread wait for a condition. Check that condition in a loop under the mutex, because waking up does not guarantee it is true. Use a consistent lock acquisition order to prevent cycles of waiting, called **deadlock**. Thread storage duration gives each thread its own data, but pointers to that data still have lifetime restrictions.
 
-**Атомарные операции (atomic operations)** обеспечивают неделимые действия над атомарным объектом и заданную упорядоченность памяти. `atomic_fetch_add` — одна операция чтения, изменения и записи; сочетание отдельного атомарного чтения и записи не равно атомарному увеличению счётчика. Атомарный тип не обязан быть **неблокирующим (lock-free)**: реализация может использовать внутренние блокировки.
+**Atomic operations** perform indivisible actions on atomic objects under a specified memory order. The function-like operation `atomic_fetch_add` is one read-modify-write. A separate atomic load and store do not amount to an atomic increment. An atomic type need not be **lock-free**; the implementation can use internal locks.
 
-## Порядки памяти без преждевременного усложнения
+## Memory orders
 
-Атомарные операции по умолчанию используют **последовательную согласованность (sequential consistency)**. Режимы **release/acquire** позволяют публиковать данные: записи в потоке-производителе перед операцией release становятся упорядочены относительно чтений потребителя после подходящей операции acquire, которая наблюдает эту публикацию. Одного наличия слов acquire/release недостаточно — нужна корректная связь операций.
+The default for atomic operations is **sequential consistency**. Release and acquire operations can publish data: writes by a producer before a release are ordered before reads by a consumer after an acquire that observes that publication. Using the names acquire and release is not enough; the operations must establish the required relationship.
 
-Режим **relaxed** сохраняет атомарность и порядок изменений самого атомарного объекта, но не публикует связанные неатомарные данные. В нашем примере потоки только увеличивают один счётчик; после ожидания их завершения main читает окончательное значение. Здесь relaxed достаточно. Если счётчик использовать как флаг «буфер готов», нужен другой доказанный протокол синхронизации.
+**Relaxed** ordering preserves atomicity and the modification order of the atomic object itself, but does not publish related non-atomic data. In this example the workers only increment one counter, and the main thread reads it after joining them. Relaxed ordering suffices. If you use the counter as a “buffer ready” flag, you need a different synchronization protocol.
 
-### Неделимые операции не делают неделимым весь алгоритм
+### Individual atomics do not make an algorithm atomic
 
-Пусть два потока делают отдельную атомарную загрузку и отдельную атомарную запись `прочитанное + 1`. Оба могут прочитать 0, затем оба записать 1. Гонки данных нет, но ожидаемая сумма 2 потеряна даже при последовательной согласованности. У `atomic_fetch_add` чтение и обновление образуют одну операцию: один поток увеличивает 0 до 1, другой — 1 до 2. Когда основному потоку нужно только окончательное число, ожидание обоих потоков даёт границу «все прибавления закончились», поэтому здесь достаточно `relaxed`.
+Suppose two threads each perform a separate atomic load and then an atomic store of `loaded + 1`. Both can load 0 and then store 1. There is no data race, yet the expected total of 2 is lost even with sequential consistency. With `atomic_fetch_add`, the read and update are a single operation. One thread increments 0 to 1 and the other increments 1 to 2. The main thread only needs the final number, and joining both workers establishes that all increments are finished. That is why `relaxed` is enough in this example.
 
-Если вместо счётчика рабочие потоки обновляют пару `count` и `sum`, отдельной атомарности каждого поля уже мало: читатель может увидеть новый `count` со старой `sum`. Начните с одного мьютекса, под которым писатель меняет оба поля, а читатель получает согласованную пару. Решение зависит от того, какое состояние должно быть неделимым для наблюдателя.
+If the workers instead update a pair of fields, `count` and `sum`, making each field atomic is not sufficient. A reader could see the new `count` and the old `sum`. Start with one mutex: the writer changes both fields under the lock, and the reader takes the same lock to see a consistent pair. The right protocol depends on what an observer must see as one indivisible state.
 
-## Практика и граница ISO C / POSIX
+## Practice: ISO C and POSIX
 
-[19_threads.c](../src/19_threads.c) использует **атомарные операции ISO C** из `<stdatomic.h>` и **POSIX pthreads** для запуска и ожидания потоков, удобные для macOS/Linux. Это явно зависимая от платформы часть курса. Интерфейс потоков ISO C использует `<threads.h>`, `thrd_create`, `thrd_join`, `mtx_t`, `cnd_t`; доступность зависит от реализации. Контракты и типы двух интерфейсов нельзя смешивать.
+The example [19_threads.c](../src/19_threads.c) uses **ISO C atomics** from `<stdatomic.h>` and **POSIX threads** for creation and joining on macOS or Linux. This part of the course is platform-dependent. The ISO C thread interface provides `<threads.h>`, `thrd_create`, `thrd_join`, `mtx_t`, and `cnd_t`; availability depends on the implementation. Don’t mix the two interfaces’ contracts or types.
 
 ```sh
 make threads
 ./build/19_threads
 ```
 
-Ожидаемый результат: `total=20000`. Код проверяет ошибки создания и ожидает завершения только успешно созданных потоков. Коды ошибок pthreads возвращаются напрямую; их не следует брать из `errno` по аналогии с `strtol`.
+Expect `total=20000`. The example handles creation errors and waits only for threads that were successfully started. POSIX thread functions return error codes directly. Don’t read them from `errno` as you would for `strtol`.
 
-На поддерживаемой платформе дополнительная диагностика доступна через [ThreadSanitizer](https://clang.llvm.org/docs/ThreadSanitizer.html):
+On a supported platform, you can use [ThreadSanitizer](https://clang.llvm.org/docs/ThreadSanitizer.html) for additional diagnostics:
 
 ```sh
 make BUILD=build/tsan CFLAGS='-O1 -g -fsanitize=thread' LDFLAGS='-fsanitize=thread' threads
 ./build/tsan/19_threads
 ```
 
-TSan собирайте отдельно от ASan. Его поддержка ограничена платформой и средой выполнения; обычный `make check` эту необязательную цель не запускает. TSan не доказывает отсутствие всех состояний гонки и взаимных блокировок.
+Build TSan separately from ASan. Support depends on the platform and runtime, and the regular `make check` does not run this optional build. TSan cannot prove the absence of every race condition or deadlock.
 
-## Упражнения
+## Exercises
 
-1. Объясните, почему `volatile unsigned int total` с обычным `++` не заменяет атомарное увеличение счётчика.
-2. Добавьте защищённую мьютексом пару `count` и `sum`. Запишите инвариант, который должен видеть любой читатель.
-3. Опишите время жизни заимствованного контекста: когда main имеет право закончить блок или освободить выделенную память?
-4. Чем отличается «счётчик статистики» от «флага публикации данных» с точки зрения порядка памяти?
+1. Explain why `volatile unsigned int total` with ordinary `++` cannot replace an atomic increment.
+2. Add a mutex-protected pair, `count` and `sum`. Write down the invariant every reader should observe.
+3. Describe the lifetime of a borrowed context. When can the main thread leave its block or free the allocation?
+4. How do the ordering requirements of a statistics counter differ from those of a flag that publishes data?
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-`volatile` не устраняет гонку данных. Общие поля нужно читать и менять под согласованной блокировкой. Контекст обязан жить, пока рабочий поток может им пользоваться; успешный `pthread_join` даёт удобную границу окончания. Счётчик с relaxed обеспечивает корректный подсчёт, но сам по себе не синхронизирует данные, о готовности которых сообщает флаг.
+The qualifier `volatile` does not prevent data races. Read and update shared fields under the same locking protocol. The context must remain alive while a worker can use it; a successful `pthread_join` gives you a clear point after which the worker is done. Relaxed ordering can count increments correctly, but it does not by itself make data promised by a flag visible.
 
 </details>
 
-**Книга:** Modern C, §§19.2, 20.1–20.7, 21.1–21.4. Работающие примеры условной переменной, однократной инициализации и публикации release/acquire — в [уроке 24](24-control-concurrency.md).
+**Further reading:** Modern C, §§19.2, 20.1–20.7, 21.1–21.4. Find working examples of a condition variable, one-time initialization, and release/acquire publication in [lesson 24](24-control-concurrency.md).

@@ -1,69 +1,69 @@
-# 07. Область видимости, время жизни, стек и куча
+# 07. Scope, Lifetime, the Stack, and the Heap
 
-[Назад](06-arrays.md) · [Курс](../README.md) · [Далее](08-allocation.md)
+[Previous](06-arrays.md) · [Course](../README.md) · [Next](08-allocation.md)
 
-**Цель:** определять, существует ли объект в точке доступа, независимо от видимости его имени.
+**Goal:** To determine if an object exists at a given access point, regardless of the visibility of its name.
 
-## Три разных вопроса
+## Three Different Questions
 
-**Область видимости (scope)** определяет, где в исходном коде виден идентификатор. **Продолжительность хранения (storage duration)** задаёт категорию длительности существования памяти объекта. **Время жизни объекта (object lifetime)** — интервал выполнения, когда объект существует и его память гарантированно доступна. **Связывание (linkage)** отвечает на четвёртый вопрос: обозначают ли объявления в разных местах одну сущность; его разберём при сборке.
+**Scope** defines where an identifier is visible in the source code. **Storage duration** specifies the duration for which an object's memory is allocated. **Object lifetime** is the period during which the object exists and its memory is guaranteed to be accessible. **Linkage** answers the fourth question: do declarations in different places refer to the same entity? The lesson on linking returns to this distinction.
 
-В Python ссылка обычно удерживает объект живым согласно модели управления памятью среды выполнения. В C сохранение указателя **не продлевает время жизни** объекта. После его окончания старый указатель не даёт права доступа, даже если байты визуально остались прежними.
+In Python, a reference typically keeps an object alive according to the runtime environment's memory management model. In C, a pointer does not extend the **lifetime** of an object. Once the object’s lifetime ends, the old pointer no longer grants access, even if the underlying bytes remain unchanged.
 
-| Продолжительность хранения | Типичный случай | Когда заканчивается время жизни |
+| Storage Duration | Typical Case | When Lifetime Ends |
 |---|---|---|
-| Автоматическая (automatic) | Локальная переменная без `static`, параметр функции | При выходе из соответствующего блока |
-| Статическая (static) | Объект на уровне файла или локальная переменная с `static` | При завершении программы |
-| Динамическая (allocated) | Объект в памяти от `malloc` | При `free` либо успешном `realloc` старого блока |
-| Потоковая (thread) | `_Thread_local` в C17 | При завершении соответствующего потока выполнения |
+| Automatic | Local variable without `static`, function parameter | When the corresponding block exits |
+| Static | Object at the file level or local variable with `static` | When the program terminates |
+| Allocated | Object in memory from `malloc` | When `free` or a successful `realloc` ends the old allocation |
+| Thread | `_Thread_local` in C17 | When the corresponding thread terminates |
 
-Строка об автоматическом хранении относится к обычным объектам, не являющимся массивами переменной длины. Для VLA начало времени жизни связано с выполнением объявления. Рекурсивный вход создаёт новый экземпляр автоматического объекта. Объект со статическим хранением без явного инициализатора получает нулевую инициализацию: арифметические нули, нулевые указатели и соответствующую инициализацию вложенных элементов. Неинициализированная автоматическая скалярная переменная не получает этого свойства.
+The table row about automatic storage refers to ordinary objects that are not variable-length arrays. For VLA, the start of the object's lifetime is associated with the declaration. Recursive calls create a new instance of an automatic object. A static object without an explicit initializer receives zero initialization: arithmetic zeros, null pointers, and corresponding initialization of nested elements. An uninitialized automatic scalar variable does not have this property.
 
-## Стек и куча — модель реализации
+## Stack and Heap – Implementation Model
 
-Обычный **кадр стека (stack frame)** содержит данные конкретного вызова функции: часть локальных переменных, сохранённые регистры, сведения для возврата и другое согласно ABI. При рекурсии активны несколько кадров. Оптимизатор может убрать кадр, встроить функцию или разместить переменную в регистре. ISO C не требует физического **стека (stack)** и не задаёт направление его роста.
+A typical **stack frame** contains the data for a specific function call: parts of local variables, saved registers, return information, and other details according to the ABI. Multiple frames are active in recursive calls. An optimizer may remove a frame, inline a function, or place a variable in a register. ISO C does not require a physical **stack** and does not specify its growth direction.
 
-**Куча (heap)** — привычное название области или механизма динамического выделения памяти. `malloc` может использовать внутренние области распределителя памяти, отображения памяти операционной системы и кэши. `free` возвращает блок распределителю, но не обязан немедленно уменьшить потребление памяти процесса, видимое операционной системе.
+**Heap** – a common term for an area or mechanism for dynamic memory allocation. `malloc` can use internal areas of the memory allocator, memory regions provided by the operating system, and caches. `free` returns the allocated block to the allocator, but it is not required to immediately reduce the memory consumption visible to the operating system by the process.
 
 ```mermaid
 flowchart TD
-    M["main: автоматический указатель p"] --> H["Выделенный объект: до free"]
-    M --> F["visit, глубина 2: локальная переменная"]
-    F --> G["visit, глубина 1: другая переменная"]
-    G --> J["visit, глубина 0: третья переменная"]
-    S["Статический счётчик: всё выполнение"]
+    M["main: automatic pointer p"] --> H["Allocated object: lives until free"]
+    M --> F["visit at depth 2: local variable"]
+    F --> G["visit at depth 1: another variable"]
+    G --> J["visit at depth 0: a third variable"]
+    S["Static counter: entire program execution"]
 ```
 
-Возврат `&local` из функции не сохраняет локальную переменную. После возврата вызывающая сторона не может использовать этот указатель как указатель на живой объект. Возвращайте значение, записывайте в память вызывающей стороны или возвращайте выделенный блок с договорённостью, кто вызывает `free`.
+Returning `&local` from a function does not preserve the local variable. After the return, the calling side cannot use this pointer as a pointer to a valid object. Return the value, store it in the memory of the calling side, or return a pre-allocated block with an agreement on who will call `free`.
 
-Локальная переменная с `static` переживает возврат из функции, но создаёт общее состояние: повторные и конкурентные вызовы требуют отдельного проектирования. Это не универсальная замена динамического выделения памяти.
+A local variable with `static` survives the return from a function, but creates a shared state: multiple and concurrent calls require separate design. This is not a universal replacement for dynamic memory allocation.
 
-### Как проверить возвращаемый указатель
+### How to check the returned pointer
 
-Спросите не только «где объявлен указатель?», но и «когда закончится жизнь объекта, на который он указывает?». В `int *identity(int *p) { return p; }` параметр `p` исчезает при возврате, но возвращается **его значение**, и объект вызывающей стороны от этого не исчезает. У функции, возвращающей адрес собственной автоматической переменной, наоборот: переменная, в которую вызывающий код примет результат, может быть ещё жива, но исходный объект уже прекратил существовать.
+Not only ask "Where is the pointer declared?", but also "When will the object it points to cease to exist?". In `int *identity(int *p) { return p; }`, the pointer `p` disappears upon return, but the **value** of the pointer is returned, and the object of the calling side remains valid. However, in a function that returns the address of its own local variable, the variable in which the calling code receives the result may still be valid, but the original object may have already ceased to exist.
 
-Тот же вопрос помогает выбрать API. Если вызывающему нужен только итог вычисления, верните значение. Если нужно заполнить буфер, пусть его предоставляет вызывающая сторона и сообщает ёмкость. Если размер заранее не известен и функция выделяет блок сама, запишите в контракте, кто его освобождает. Возврат указателя на локальный `static` сохраняет время жизни, но не создаёт новый объект для каждого запроса: два последовательных вызова могут дать доступ к одному и тому же состоянию.
+This question helps in choosing the API. If the caller only needs the result of the calculation, return the value. If a buffer needs to be filled, let the caller provide it and specify its size. If the size is not known in advance and the function allocates the block itself, agree on who will free it. Returning a pointer to a local `static` variable preserves the lifetime, but does not create a new object for each request: two consecutive calls can access the same state.
 
-## Практика
+## Practice
 
-[07_lifetime.c](../src/07_lifetime.c) печатает адреса локальных переменных в трёх рекурсивных вызовах и последовательные значения статического счётчика.
+[07_lifetime.c](../src/07_lifetime.c) prints the addresses of local variables in three recursive calls and the values of the static counter in consecutive calls.
 
 ```sh
 make build/07_lifetime
 ./build/07_lifetime
 ```
 
-Ожидайте `ids=1,2`, входы с глубиной 2→1→0 и выходы 0→1→2. Не делайте вывод о гарантированном направлении роста стека по этому запуску.
+Expect `ids=1,2`, with calls entering at depths 2→1→0 and returning at depths 0→1→2. Do not assume that this run guarantees a specific direction of stack growth.
 
-1. Уберите `static`, добавив инициализатор `counter = 0U`. Предскажите значения счётчика.
-2. Нарисуйте времена жизни для функции, которая возвращает указатель от `malloc`.
-3. Может ли имя быть вне области видимости, а объект оставаться живым? Приведите пример.
+1. Remove the `static` keyword, adding an initializer `counter = 0U`. Predict the values of the counter.
+2. Draw the lifetime diagrams for the function that returns a pointer from `malloc`.
+3. Can a variable be out of scope while the object remains alive? Provide an example.
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-Автоматический счётчик заново равен нулю при каждом вызове, поэтому значения станут 1,1. Локальная переменная-указатель в функции выделения памяти исчезает, а выделенный блок остаётся у вызывающей стороны. Локальная переменная с `static` существует даже когда её имя недоступно из других функций.
+The automatic counter resets to zero with each call, so the values will become 1, 1. The local pointer variable within the memory allocation function disappears, while the allocated block remains with the calling function. A local variable with `static` persists even when its name is inaccessible from other functions.
 
 </details>
 
-**Книга:** глава 2, *Scope*, *Storage Duration*, *Storage Class*; глава 6, *The Heap and Memory Managers*.
+**Further reading:** Chapter 2, *Scope*, *Storage Duration*, *Storage Class*; Chapter 6, *The Heap and Memory Managers*.

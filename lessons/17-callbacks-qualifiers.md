@@ -1,65 +1,65 @@
-# 17. Функции обратного вызова, квалификаторы и производительность
+# 17. Callbacks, Qualifiers, and Performance
 
-[Назад](16-c23.md) · [Курс](../README.md) · [Далее](18-project.md)
+[Previous](16-c23.md) · [Course](../README.md) · [Next](18-project.md)
 
-**Цель:** передавать поведение через указатель на функцию и понимать обязательства, которые программист задаёт компилятору.
+**Goal:** Pass behavior with a function pointer and understand the promises a programmer makes to the compiler.
 
-## Указатели на функции
+## Function pointers
 
-Объявление `int (*compare)(const void *, const void *)` описывает указатель на функцию, принимающую два универсальных указателя на объекты и возвращающую `int`. Скобки вокруг `*compare` существенны: без них меняется смысл объявления. Вызов `compare(a, b)` использует сохранённую функцию; выражение, обозначающее функцию, может преобразовываться в указатель на неё.
+The declaration `int (*compare)(const void *, const void *)` describes a pointer to a function that takes two generic object pointers and returns `int`. The parentheses around `*compare` matter; without them the declaration means something else. Calling `compare(a, b)` invokes the function through the pointer. An expression that designates a function can convert to a pointer to it.
 
-**Функция обратного вызова (callback)** передаётся другому компоненту, который вызывает её в нужный момент. В Python это может быть вызываемый объект или замыкание с состоянием. Обычный указатель на функцию C не хранит окружение. Когда функции нужно состояние, интерфейс часто передаёт рядом `void *context`; его фактический тип, время жизни и владение должны быть согласованы вызывающей стороной и функцией. Стандартный `qsort` такого аргумента контекста не имеет, а варианты для отдельных платформ отличаются.
+A **callback** is a function you pass to another component for it to call when needed. In Python, you can pass a callable or a closure that carries state. An ordinary C function pointer does not carry an environment. An interface that needs state often passes a separate `void *context`. The caller and callback must agree on its actual type, ownership, and lifetime. Standard `qsort` has no context argument, and platform-specific variants differ.
 
 ```mermaid
 flowchart LR
-    A["Массив, длина и размер элемента"] --> Q["qsort"]
-    P["Указатель на compare_ints"] --> Q
-    Q --> C["Функция получает адреса элементов"]
-    C --> R["Отрицательное число, ноль или положительное"]
+    A["Array, count, and element size"] --> Q["qsort"]
+    P["Pointer to compare_ints"] --> Q
+    Q --> C["Comparator receives element addresses"]
+    C --> R["Negative, zero, or positive"]
 ```
 
-В [17_callbacks.c](../src/17_callbacks.c) функция сравнения преобразует `const void *` обратно в `const int *` и читает элементы. Она возвращает отрицательное число, ноль или положительное число согласно отношению порядка. `return a - b` опасен из-за знакового переполнения; `(a > b) - (a < b)` использует только −1, 0, 1. `qsort` не гарантирует устойчивую сортировку, то есть сохранение порядка равных элементов. Имя функции также не задаёт обязательный конкретный алгоритм.
+In [17_callbacks.c](../src/17_callbacks.c), the comparator converts its arguments from `const void *` back to `const int *` and reads the elements. It returns a negative number, zero, or a positive number to describe their order. Using `return a - b` risks signed overflow. The expression `(a > b) - (a < b)` produces only −1, 0, or 1. The function `qsort` does not guarantee a stable sort: equal elements need not keep their original order. The name does not require an implementation to use a particular algorithm.
 
 ## const, restrict, volatile, _Atomic
 
-**Квалификатор типа (type qualifier)** уточняет свойства типа и доступа к данным. `const` ограничивает изменение через соответствующий способ доступа. **Restrict** — обязательство использовать определённые пути доступа к изменяемым объектам в пределах выполнения блока; компилятор может использовать его для оптимизации. Это не параметр выделения памяти и не проверка во время выполнения.
+A **type qualifier** refines the properties of a type and how data is accessed. The qualifier `const` restricts modification through that access path. The qualifier `restrict` promises that access to modified objects during a block follows certain paths. The compiler can use the promise to optimize. It is not an allocator option or a runtime check.
 
-В учебной `copy_ints` контракт проще полного формального правила `restrict`: диапазоны источника и назначения не перекрываются. При соблюдении этого достаточного условия копирование корректно. В общем случае `restrict` не означает «никаких одинаковых адресов во всём приложении»: правило связано с обращениями к памяти при конкретном выполнении блока и с выражениями, основанными на данном указателе. Нарушение обязательства может дать неопределённое поведение.
+The teaching example `copy_ints` uses a contract simpler than the full `restrict` rule: its source and destination ranges must not overlap. That is sufficient for this copy. In general, `restrict` does not mean “no equal addresses anywhere in the program.” It concerns accesses during a particular execution of the block and expressions based on the qualified pointer. Breaking the promise can cause undefined behavior.
 
-**Volatile** сообщает, что обращения имеют особое значение для абстрактной машины и реализации, например при работе с аппаратными регистрами. Он не делает составную операцию атомарной и не синхронизирует потоки выполнения. Не используйте `volatile` как замену мьютексу или атомарным операциям.
+The qualifier `volatile` gives accesses special significance to the abstract machine and implementation, for example when using device registers. It does not make a compound operation atomic or synchronize threads. Do not use `volatile` in place of a mutex or atomic operations.
 
-**_Atomic** и `<stdatomic.h>` задают атомарные операции и правила упорядочивания памяти. Даже если отдельная инструкция процессора выглядит неделимой, конкурентная запись и чтение обычной переменной могут нарушать модель памяти C. Для инварианта из нескольких полей обычно нужен мьютекс. Рабочий пример и отношение happens-before будут в [уроке 19](19-threads-atomics.md).
+The keyword `_Atomic` and the header `<stdatomic.h>` provide atomic operations and memory ordering rules. Even if an individual CPU instruction looks indivisible, concurrent reads and writes to an ordinary variable can violate C’s memory model. An invariant spanning multiple fields usually needs a mutex. [Lesson 19](19-threads-atomics.md) provides a working example and explains happens-before.
 
-### Почему частичное перекрытие тоже важно
+### Why partial overlap matters
 
-Представьте функцию копирования вперёд: на каждом шаге она читает `src[i]` и записывает `dst[i]`. При `src = a`, `dst = a + 1` и исходном массиве `{1, 2, 3}` первая запись заменяет 2 на 1, а второе чтение уже видит эту единицу. Обычный цикл скопирует не исходную пару `{1, 2}`, а дважды прочитает 1. Если параметры такой функции квалифицированы `restrict` и через них читаются и изменяются одни и те же элементы, этот вызов нарушает обещание функции; предсказывать результат по обычному циклу уже нельзя.
+Consider a forward copy that reads `src[i]` and writes `dst[i]` at each step. With `src = a`, `dst = a + 1`, and starting values `{1, 2, 3}`, the first write replaces 2 with 1. The second read now sees that 1, so the loop reads 1 twice instead of copying the original pair `{1, 2}`. If the parameters are qualified with `restrict` and the same elements are read and modified through them, this call breaks the contract. The result is no longer predictable by tracing the ordinary loop.
 
-Проверка `src != dst` не доказывает отсутствие перекрытия: в примере указатели различаются. Для копирования представлений, когда перекрытие разрешено контрактом, выбирайте `memmove`, а не `memcpy`. Для собственного преобразования сформулируйте явно, разрешены ли перекрывающиеся диапазоны, и реализуйте именно это поведение.
+The check `src != dst` does not rule out overlap. In this example the pointers differ. For copying object representations where overlap is permitted, use `memmove` instead of `memcpy`. For a custom transformation, state whether ranges may overlap and implement that behavior.
 
-## Производительность после корректности
+## Measure performance after getting it right
 
-`inline` не требует встраивания функции в машинный код. `restrict` не гарантирует ускорения. Выбирайте алгоритм и расположение данных, затем измеряйте оптимизированную сборку на характерных для задачи входных данных. Оценка времени на отладочной сборке, крошечном наборе данных или цикле, результат которого оптимизатор удалил, мало говорит о реальной задаче. `volatile` как искусственная защита измерительного кода меняет нагрузку и не заменяет правильного устройства эксперимента.
+The keyword `inline` does not require substitution in the machine code. The qualifier `restrict` does not guarantee a speedup. Choose an algorithm and data layout, then measure an optimized build on representative inputs. Timing a debug build, a tiny input, or a loop whose result is optimized away tells you little about the real task. Applying `volatile` just to prevent elimination changes the workload and does not replace a well-designed experiment.
 
-Последовательный обход массива часто удобен для кэша; связанная структура добавляет переходы по указателям и отдельные выделения памяти. Но реальные преимущества зависят от способа обращения к данным и их размера. Геометрический рост динамического массива уменьшает частоту перераспределений памяти; это будет практическая связь с оценкой сложности в следующем уроке.
+Traversing an array in order is often cache-friendly. A linked structure adds pointer chasing and separate allocations. The actual benefit depends on the access pattern and data size. Geometric growth of a dynamic array reduces the frequency of reallocations; the next lesson connects that to a complexity estimate.
 
-## Практика
+## Practice
 
 ```sh
 make build/17_callbacks
 ./build/17_callbacks
 ```
 
-Ожидаемый результат: `-1 2 3`. `copy_ints` использует два разных массива и соблюдает договорённость об отсутствии перекрытия.
+Expect `-1 2 3`. The example’s `copy_ints` uses two different arrays and honors the nonoverlap contract.
 
-1. Реализуйте функцию сравнения по убыванию без вычитания исходных значений.
-2. Спроектируйте `for_each` с функцией обратного вызова и указателем на контекст; укажите, кто владеет контекстом и можно ли сохранять его после возврата.
-3. Объясните, почему замена `int counter` на `volatile int counter` не чинит конкурентное выполнение `counter++`.
+1. Write a descending comparator that does not subtract the original values.
+2. Design `for_each` to take a callback and context pointer. Specify who owns the context and whether the function can retain it after returning.
+3. Explain why replacing `int counter` with `volatile int counter` does not fix concurrent `counter++` operations.
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-Сравнение по убыванию: `(a < b) - (a > b)`. Для синхронного `for_each` удобен заимствованный контекст, который функция не сохраняет; асинхронный интерфейс потребует другого контракта времени жизни. `counter++` состоит из чтения, изменения и записи, а `volatile` не создаёт межпоточную синхронизацию.
+Use `(a < b) - (a > b)` for a descending comparison. A synchronous `for_each` can borrow a context without retaining it; an asynchronous interface needs a different lifetime contract. The expression `counter++` reads, modifies, and writes the value, while `volatile` supplies no inter-thread synchronization.
 
 </details>
 
-**Книги:** Effective C, глава 2, *Type Qualifiers*; Modern C, §§11.4, 16.1–16.4, 18.1.5–18.1.6, 20–21.
+**Further reading:** Effective C, chapter 2, *Type Qualifiers*; Modern C, §§11.4, 16.1–16.4, 18.1.5–18.1.6, and chapters 20–21.

@@ -1,16 +1,16 @@
-# 21. Форматы потоков: текст, преобразование кодировок и двоичные данные
+# 21. Stream Formats: Text, Character Conversion, and Binary Data
 
-[Назад](20-runtime-numerics.md) · [Курс](../README.md) · [Далее](22-generic-interfaces.md)
+[Previous](20-runtime-numerics.md) · [Course](../README.md) · [Next](22-generic-interfaces.md)
 
-[Урок 11](11-io-errors.md) разбирает владение потоком; здесь нужно ещё решить, что именно считать записью. Строку текста, символ из нескольких байтов и четырёхбайтовое поле нельзя читать одним и тем же способом.
+[Lesson 11](11-io-errors.md) covers who owns a stream. Here you also need to decide what counts as a record. A line of text, a multibyte character, and a four-byte field each need a different reading strategy.
 
-## Форматированный ввод и ориентация
+## Formatted input and stream orientation
 
-`fscanf(fp, "%15s", word)` подходит для одиночного токена в `char word[16]`: ширина ограничивает число считанных символов, а для NUL нужен дополнительный элемент. Результат `1` означает присваивание, `0` — несоответствие формату, `EOF` — отказ ввода до первого преобразования или EOF. Для нескольких преобразований ожидайте ровно нужное число присваиваний. Ограничение ширины не проверяет, что токен целиком поместился: хвост остаётся во входе. И не используйте числовое преобразование `%d` для недоверенного диапазона: непредставимый результат не даёт надёжного статуса ошибки. Для записей, которые нужно принять или отвергнуть целиком, оставьте `fgets` и явный разбор из урока 11.
+The call `fscanf(fp, "%15s", word)` is suitable for one token stored in `char word[16]`. The width limits the characters read, and NUL needs one more slot. A return of `1` means one assignment, `0` means a matching failure, and `EOF` means input failure, including end of file, before the first conversion. With several conversions, check for exactly the assignment count you expect. A width limit does not check that the whole token fit: the remainder stays in the stream. Don’t use the numeric conversion `%d` where untrusted input could be out of range; an unrepresentable result does not produce a reliable error status. To accept or reject a record as a whole, use `fgets` and explicit parsing as in lesson 11.
 
-Ориентация потока — не режим открытия: текстовый или двоичный режим задаётся при открытии, а ориентация определяет узкий или широкий ввод-вывод. У только что открытого файла она ещё не установлена. Первый соответствующий вызов (`fgets` или `fgetws`, например) задаёт её; можно установить заранее через `fwide` из `<wchar.h>`. Возврат меньше нуля означает узкую ориентацию, больше нуля — широкую, ноль — ещё не выбрана. Не смешивайте узкие и широкие операции на одном потоке.
+Text or binary mode is chosen when you open a stream. Orientation is a separate property: it determines whether you can use byte or wide-character I/O. A newly opened stream has no orientation. The first applicable call, such as `fgets` or `fgetws`, sets it; you can also set it first with `fwide` from `<wchar.h>`. A negative result means byte-oriented, a positive result means wide-oriented, and zero means unoriented. Don’t mix byte and wide-character operations on one stream.
 
-Сохраните как `src/exercises/token.c` и соберите `cc -std=c17 src/exercises/token.c -o build/token`. Подайте `alpha beta`, пустой ввод и токен длиннее 15 символов. Эта программа намеренно читает **префикс токена**, а не проверяет целую запись; для длинного ввода она напечатает первые 15 символов.
+Save the example as `src/exercises/token.c` and build it with `cc -std=c17 src/exercises/token.c -o build/token`. Try `alpha beta`, empty input, and a token longer than 15 characters. The example reads **a token prefix**, not a complete record. For the long token it prints the first 15 characters.
 
 ~~~c
 #include <stdio.h>
@@ -31,11 +31,11 @@ int main(void)
 }
 ~~~
 
-## Когда многобайтовый символ разрезан между блоками
+## When a multibyte character spans two chunks
 
-`mbrtowc` интерпретирует вход в текущей `LC_CTYPE`, а не всегда в UTF-8. Выберите локаль перед преобразованием (`setlocale(LC_CTYPE, "")` использует настройки среды; проверяйте NULL) и не меняйте её посреди декодирования. Для формата, который обязан быть UTF-8 независимо от среды, нужен декодер UTF-8 либо явно подтверждённая UTF-8-локаль. `mbstate_t` хранит состояние отдельно для каждого потока данных. После `(size_t)-2` передайте только новые байты; после `(size_t)-1` отвергните ввод и не продолжайте с прежним состоянием. Если новых байтов нет, незавершённый символ — ошибка, а не конец корректной строки.
+The function `mbrtowc` interprets input under the current `LC_CTYPE`, which is not necessarily UTF-8. Select the locale before converting: `setlocale(LC_CTYPE, "")` uses environment settings, and you must check for NULL. Do not change the locale mid-decode. A format that must always be UTF-8 needs a UTF-8 decoder or a confirmed UTF-8 locale. Keep a separate `mbstate_t` for each data stream. After `(size_t)-2`, supply only new bytes. After `(size_t)-1`, reject the input and do not continue with the old state. If the input ends before a character is complete, that is an error, not a valid end of text.
 
-Сохраните пример как `src/exercises/decode.c`, соберите через `cc -std=c17 src/exercises/decode.c -o build/decode` и запустите с установленной UTF-8-локалью (`locale -a` показывает доступные имена).
+Save the example as `src/exercises/decode.c`, build with `cc -std=c17 src/exercises/decode.c -o build/decode`, and run with an installed UTF-8 locale. The command `locale -a` lists the available names.
 
 ~~~c
 #include <locale.h>
@@ -59,23 +59,23 @@ int main(void)
 }
 ~~~
 
-Один символ «Я» пришёл двумя блоками. Подмените второй байт на ASCII `A`: в UTF-8 это ошибка последовательности. В общем цикле обычный положительный результат — число потреблённых байтов текущего блока, а ноль означает декодированный NUL (длина такого кодирования — один байт).
+The Cyrillic character “Я” arrived in two chunks. Replace the second byte with ASCII `A`: that produces an invalid UTF-8 sequence. In a general decoding loop, a positive result gives the number of bytes consumed from the current chunk. Zero means the function decoded NUL, whose encoding is one byte.
 
-Если первый блок закончился байтом `D0`, декодер уже запомнил его и ещё не выдал символ. Следующий вызов должен получить только `AF`: если подать `D0 AF` заново, первым новым байтом окажется `D0` там, где ожидается продолжение. Если поток завершился сразу после `D0`, байты были успешно прочитаны, но текст всё равно оборван. Так возникают два независимых результата: завершился ли ввод и завершился ли текущий символ.
+If the first chunk ends in `D0`, the decoder has saved it without producing a character. The next call should receive only `AF`. If you feed `D0 AF` again, the decoder sees `D0` where it expects a continuation byte. If the stream ends immediately after `D0`, the bytes were successfully read, but the text is still incomplete. End of input and completion of the current character are separate results.
 
-## Двоичное поле с фиксированным порядком байтов
+## A binary field with fixed byte order
 
-[Пример](../src/21_binary.c) записывает `uint32_t` четырьмя октетами от старшего к младшему. Вес каждого байта задан форматом, поэтому результат не зависит от порядка байтов машины. Преобразование к `uint32_t` **до** сдвига обеспечивает достаточный диапазон для результата; восемь бит в байте — проверенная предпосылка примера. Для именованного файла используйте `"rb"` или `"wb"`; пример использует двоичный временный поток, не перезаписывая пользовательские файлы.
+The [example](../src/21_binary.c) writes a `uint32_t` as four octets, most significant first. The format assigns a meaning to each byte, so it does not depend on host byte order. Convert to `uint32_t` **before** shifting to give the result enough range. The example checks its assumption of eight bits per byte. Use `"rb"` or `"wb"` for a named file; the example uses a temporary binary stream rather than overwriting a user’s files.
 
-Обратите внимание на `fread(buf, 1, sizeof buf, fp)`: число прочитанных **байтов**, а не целых четырёхбайтовых элементов, позволяет различить завершение на границе записи и оборванную запись. Ошибка потока имеет приоритет над EOF. Выходное число меняется только после полного чтения.
+Notice `fread(buf, 1, sizeof buf, fp)`. It returns the number of **bytes** read instead of the number of complete four-byte elements. This distinguishes end of input on a record boundary from a truncated record. A stream error takes priority over EOF. The function changes the output number only after a complete read.
 
-Например, после полного поля остаются два байта. Запрос одного четырёхбайтового элемента вернёт 0: ни одного целого элемента не прочитано. На пустом хвосте он тоже вернёт 0. При чтении элементов по одному байту получатся разные результаты — 2 и 0 — и разборщик сможет отличить повреждённую запись от нормального конца потока.
+Suppose two bytes remain after the last complete field. A read for one four-byte element returns 0: no complete element was read. It also returns 0 when no bytes remain. Reading one-byte elements instead gives 2 and 0, so the parser can distinguish a damaged record from normal end of input.
 
 ~~~sh
 make build/21_binary
 ./build/21_binary
 ~~~
 
-Программа проверяет ожидаемые байты, чтение записанного значения, EOF на границе записи и отказ на усечённом поле. Попробуйте заменить порядок байтов только в записи: проверка самих байтов должна поймать дефект, даже если симметричная ошибка в декодере скрыла бы его при круговой проверке.
+The program checks the exact output bytes, reads the stored value back, verifies EOF at a record boundary, and rejects a truncated field. Try changing the byte order in the writer. The byte check should catch the bug even if a matching bug in the decoder would hide it in a round-trip test.
 
-**Книги:** Modern C, §§14.2–14.6; Effective C, главы 7–8, *Character Conversion*, *Stream Orientation*, *Reading Formatted Text Streams*, *Reading from and Writing to Binary Streams*.
+**Further reading:** Modern C, §§14.2–14.6; Effective C, chapters 7–8, *Character Conversion*, *Stream Orientation*, *Reading Formatted Text Streams*, and *Reading from and Writing to Binary Streams*.

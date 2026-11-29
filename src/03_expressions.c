@@ -7,7 +7,7 @@ static bool nonzero(int value)
     return value != 0;
 }
 
-/* int передаётся по значению: меняется копия; удвоенное значение должно помещаться в int. */
+/* An int parameter is a copy. The doubled value must fit in int. */
 static int doubled(int value)
 {
     value *= 2;
@@ -38,8 +38,8 @@ int main(void)
         break;
     }
     /*
-     * Оба изменения x вынесены в отдельные выражения. В C порядок аргументов
-     * функции не задан; вызов f(x++, ++x) привёл бы к неопределённому поведению.
+     * The separate expressions sequence the two changes to x. C does not specify argument
+     * evaluation order, and f(x++, ++x) would cause undefined behavior.
      */
     int before = x++;
     int after = ++x;

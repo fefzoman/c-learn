@@ -4,7 +4,7 @@
 int main(void)
 {
     int status = EXIT_FAILURE;
-    /* FILE * — библиотечный поток. Его нужно явно закрыть через fclose; аналога автоматического with здесь нет. */
+    /* Close a FILE * explicitly with fclose. C has no equivalent of Python's automatic with cleanup here. */
     FILE *stream = tmpfile();
     if (stream == NULL) {
         fputs("tmpfile failed\n", stderr);
@@ -14,30 +14,30 @@ int main(void)
         fputs("write failed\n", stderr);
         goto cleanup;
     }
-    /* Поток открыт для чтения и записи: переключение операций требует правил синхронизации; здесь помогает fseek. */
+    /* An update stream has rules for switching between writing and reading; fseek handles the switch here. */
     if (fseek(stream, 0L, SEEK_SET) != 0) {
         fputs("seek failed\n", stderr);
         goto cleanup;
     }
-    /* fgetc возвращает int, чтобы различать значения unsigned char и EOF; char может потерять это различие. */
+    /* fgetc returns int to distinguish unsigned char values from EOF. A char can lose that distinction. */
     int ch;
     size_t lines = 0;
-    /* EOF — результат попытки чтения, а не заранее известный конец; while (!feof(...)) неверен. */
+    /* EOF is reported by a read attempt. Do not use while (!feof(...)) to drive a read loop. */
     while ((ch = fgetc(stream)) != EOF) {
         if (ch == '\n') {
             ++lines;
         }
     }
-    /* Возврат EOF объединяет конец файла и ошибку; ferror различает их. Автоматического исключения нет. */
+    /* EOF can mean either end of file or a read error; ferror distinguishes them. No exception is raised. */
     if (ferror(stream)) {
         fputs("read failed\n", stderr);
         goto cleanup;
     }
     printf("lines=%zu, eof=%d\n", lines, feof(stream) != 0);
     status = EXIT_SUCCESS;
-/* Ресурс освобождается явным переходом, а не раскруткой стека при исключении. */
+/* An explicit jump leads to cleanup; there is no exception-driven stack unwinding. */
 cleanup:
-    /* Даже закрытие может сообщить об ошибке сброса буфера; FILE * после закрытия использовать нельзя. */
+    /* Closing can report a flush error. Do not use the FILE * after closing it. */
     if (fclose(stream) == EOF) {
         fputs("close failed\n", stderr);
         status = EXIT_FAILURE;

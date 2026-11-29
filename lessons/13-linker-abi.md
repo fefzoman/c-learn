@@ -1,49 +1,49 @@
-# 13. Компоновщик, библиотеки и ABI
+# 13. The Linker, Libraries, and ABI
 
-[Назад](12-compilation-units.md) · [Курс](../README.md) · [Далее](14-undefined-behavior.md)
+[Previous](12-compilation-units.md) · [Course](../README.md) · [Next](14-undefined-behavior.md)
 
-**Цель:** объяснить разрешение символов и понимать, почему одинаковое имя функции не гарантирует двоичную совместимость.
+**Goal:** To explain symbol resolution and understand why the same function name does not guarantee binary compatibility.
 
-## Что делает компоновщик
+## What the Linker Does
 
-Объектный файл содержит машинный код, данные, символы и сведения о перемещениях. Для вызова `counter_next` компилятор может сгенерировать ссылку на ещё неизвестное расположение функции. **Компоновщик (linker)** объединяет входные файлы, разрешает ссылки на символы и применяет **перемещения (relocations)** — корректировки ссылок с учётом размещения кода и данных. Результатом становится исполняемый файл или библиотека.
+An object file contains machine code, data, symbols, and relocation information. To call `counter_next`, the compiler may generate a reference to an unknown location for the function. **The linker** combines the input files, resolves references to symbols, and applies **relocations** – adjustments to references based on the location of the code and data. The result is an executable file or a library.
 
-**Внешнее связывание (external linkage)** связывает объявления одной сущности между единицами трансляции. **Внутреннее связывание (internal linkage)**, обычно задаваемое `static` на уровне файла, ограничивает такую связь одной единицей. У обычного локального идентификатора связывания нет. Локальный `static` определяет продолжительность хранения, а `static` на уровне файла влияет ещё и на связывание — значение ключевого слова зависит от контекста.
+**External linkage** links declarations of one entity across translation units. **Internal linkage**, typically defined with `static` at the file level, restricts this linkage to a single unit. A regular local identifier has no linkage. Local `static` defines the storage duration, while `static` at the file level also affects linkage – the meaning of the keyword depends on the context.
 
 ```mermaid
 flowchart LR
-    M["main.o: требует counter_next"] --> L{"Разрешение символов"}
-    C["counter.o: определяет counter_next"] --> L
-    L --> E["Связанный исполняемый файл"]
-    X["Нет определения"] --> U["Ошибка: неопределённый символ"]
-    Y["Два внешних определения"] --> D["Ошибка: повторное определение"]
+    M["main.o: requires counter_next"] --> L{"Symbol resolution"}
+    C["counter.o: defines counter_next"] --> L
+    L --> E["Linked executable"]
+    X["Missing definition"] --> U["Error: undefined symbol"]
+    Y["Two external definitions"] --> D["Error: duplicate definition"]
 ```
 
-Ошибка компоновки отличается от неопределённого поведения программы: сообщение `undefined symbol` означает неразрешённую ссылку при сборке. Обычный компоновщик C, как правило, не сверяет полные типы функций между единицами трансляции. Несогласованные сигнатуры могут успешно связаться и привести к неопределённому поведению при вызове. Межмодульная оптимизация (LTO) иногда помогает с диагностикой, но общий заголовок остаётся необходимым.
+A linker error is not undefined behavior in a running program: `undefined symbol` means that the linker could not resolve a reference. A typical C linker usually does not verify the complete types of functions between translation units. Incompatible function signatures can successfully link and lead to undefined behavior when called. Link-time optimization (LTO) can sometimes help diagnose a mismatch, but the header file remains essential.
 
-## API и ABI
+## API and ABI
 
-**Программный интерфейс (API)** описывает исходный интерфейс: объявления, смысл операций, владение ресурсами и правила обработки ошибок. **Двоичный интерфейс приложений (ABI, Application Binary Interface)** описывает взаимодействие собранных компонентов: передачу аргументов через регистры и стек, возврат значений, размеры и выравнивание типов, расположение полей структур, соглашения об именах символов и другое для целевой платформы.
+The **Application Programming Interface (API)** describes the source interface: declarations, the meaning of operations, resource ownership, and error handling rules. The **Application Binary Interface (ABI)** describes the interaction between compiled components: argument passing through registers and the stack, return values, type sizes and alignment, structure field layout, symbol naming conventions, and other platform-specific details.
 
-Например, вызывающая и вызываемая функции должны одинаково понимать, передаётся ли структура в регистрах или через память. Изменение порядка полей или соглашения о вызовах может сломать совместимость уже собранных файлов. Даже при одном наборе машинных инструкций операционные системы могут иметь разные ABI. Для AArch64 существует [официальная спецификация AAPCS64](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst); у платформ могут быть дополнительные правила.
+For example, the calling and called functions must agree on whether a structure is passed through registers or memory. Changing the order of fields or the calling convention can break the compatibility of already compiled files. Even with a single set of machine instructions, operating systems can have different ABIs. For AArch64, there is an [official AAPCS64 specification](https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst); platforms may have additional rules.
 
-Практические модели данных: LP64 обычно имеет 32-битный `int`, 64-битный `long` и указатели; LLP64 — 32-битные `int` и `long`, 64-битные указатели. Это соглашения, не вывод из слова «64-битный» и не общая гарантия ISO C. [13_abi.c](../src/13_abi.c) измеряет фактические размеры и показывает передачу структуры по значению.
+Practical data models: LP64 typically has a 32-bit `int` and 64-bit `long` and pointers; LLP64 has 32-bit `int` and `long`, and 64-bit pointers. These are conventions, not deductions from the term "64-bit," and are not a general ISO C guarantee. [13_abi.c](../src/13_abi.c) measures the actual sizes and shows how a structure is passed by value.
 
-При вызовах C из Python, например через `ctypes`, вы обязаны согласовать типы, расположение полей и владение памятью с ABI библиотеки. Неправильный прототип здесь также способен повредить выполнение. Сериализация данных требует собственного формата и не сводится к ABI.
+When calling C from Python, for example, using `ctypes`, you must agree on types, field layout, and memory ownership with the library's ABI. An incorrect prototype here can also cause problems. Data serialization requires its own format and does not depend on the ABI.
 
-### Почему замена библиотеки не заменяет пересборку клиента
+### Why replacing a library does not replace recompiling the client
 
-Представьте, что библиотека поменяла местами два поля одинакового размера в публичной структуре. Старый клиент уже содержит смещение, по которому он читает первое поле. Если заменить только библиотеку, имена экспортируемых функций могут остаться прежними, размер структуры — тоже, и загрузка пройдёт. Но старый машинный код будет читать другое поле. Пересборка клиента с новым заголовком подставит новое смещение: исходный код, обращавшийся к полю по имени, менять не потребуется. Это пример изменения ABI без обязательного изменения такого исходного кода.
+Imagine that a library swaps the positions of two fields of the same size in a public structure. The old client already contains an offset to read the first field. If only the library is replaced, the names of the exported functions may remain the same, as can the size of the structure, and the loading will proceed. However, the old machine code will read the wrong field. Recompiling the client with a new header will provide the new offset: the original code that accessed the field by name will not need to be changed. This is an example of changing the ABI without requiring changes to such original code.
 
-Если клиент получает только указатель на непрозрачный тип, он не вычисляет размер структуры и не обращается к полям по своим смещениям. При неизменных экспортируемых сигнатурах и контрактах внутреннюю раскладку можно менять, не связывая её с уже собранным клиентом.
+If a client only receives a pointer to an opaque type, it does not calculate the structure's size or access its fields by their offsets. With unchanged exported signatures and contracts, the internal layout can be changed without affecting the existing client.
 
-## Библиотеки и непрозрачные типы
+## Libraries and Opaque Types
 
-**Статическая библиотека (static library)**, обычно `.a` в Unix-подобных системах, — архив объектных файлов; компоновщик выбирает нужные элементы. Порядок архива относительно использующих его файлов важен для ряда компоновщиков. **Разделяемая библиотека (shared library)**, `.so` в Linux или `.dylib` в macOS, позволяет выполнить часть связывания через динамический загрузчик; нужны совместимость ABI и доступность библиотеки во время запуска. `#include` не выполняет ни статическую, ни динамическую компоновку.
+A **static library** (e.g., `.a` in Unix-like systems) is an archive of object files; the linker selects the necessary elements. The archive’s position on the linker command line matters for some linkers. A **shared library** (e.g., `.so` in Linux or `.dylib` in macOS) allows for some linking to be performed dynamically through a dynamic loader; compatibility of the ABI and the availability of the library at runtime are required. The `#include` directive does not perform either static or dynamic linking.
 
-Для стабильного интерфейса полезен **непрозрачный тип (opaque type)**: заголовок объявляет `struct Counter;` и функции с `struct Counter *`, а полное определение скрыто в `.c`. Клиент может хранить указатель, но не знает `sizeof(struct Counter)` и не обращается к полям. Пара функций создания и уничтожения закрепляет владение и позволяет менять внутреннее расположение данных, не раскрывая его клиенту.
+For a stable interface, an **opaque type** is useful: the header declares `struct Counter;` and functions with `struct Counter *`, while the complete definition is hidden in `.c`. The client can store a pointer, but it does not know `sizeof(struct Counter)` or access its fields. The use of creation and destruction functions ensures ownership and allows for changes to the internal data layout without exposing it to the client.
 
-## Практика
+## Practice
 
 ```sh
 make build/12_modules build/13_abi
@@ -54,17 +54,17 @@ cc build/modules_main.o build/libcounter.a -o build/modules_archive
 ./build/13_abi
 ```
 
-`nm` должен показать определение `counter_next`; в macOS у символа может быть ведущее подчёркивание. Для намеренной ошибки компоновки выполните `cc build/modules_main.o -o build/modules_missing`: отсутствие `counter.o` или библиотеки должно дать ненулевой код завершения и сообщение о неразрешённых символах. Этот шаг намеренно не создаёт рабочую программу.
+`nm` should show the definition of `counter_next`; in macOS, symbols may have leading underscores. To intentionally create a build error, run `cc build/modules_main.o -o build/modules_missing`: the absence of `counter.o` or the library should result in a non-zero exit code and a message about unresolved symbols. This step intentionally does not create a working program.
 
-1. Найдите внешние символы и локальный `current` в объектном файле; точные обозначения зависят от `nm`.
-2. Спроектируйте заголовок непрозрачного счётчика: кто выделяет и освобождает объект?
-3. Объясните, почему защита от повторного включения заголовка не исправляет несколько определений внешней функции.
+1. Find the external symbols and the local `current` in the object file; the exact names depend on `nm`.
+2. Design an opaque counter header: who allocates and deallocates the object?
+3. Explain why protection against duplicate header inclusion does not fix multiple definitions of the external function.
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-Клиент вызывает `counter_create`, получает владеющий указатель и позже передаёт его в `counter_destroy`. Защита заголовка действует только внутри единицы трансляции, а конфликт возникает между единицами. `static` может скрыть символ, но механически добавлять его вместо правильного разделения интерфейса и реализации не следует.
+The client calls `counter_create`, receives an owning pointer, and later passes it to `counter_destroy`. Header protection only works within a single translation unit, and the conflict arises between translation units. `static` can hide the symbol, but mechanically adding it instead of correctly separating the interface and implementation should not be done.
 
 </details>
 
-**Книги:** Effective C, глава 10, *Opaque Types*, *Executables*, *Linkage*, *Building the Code*; Modern C, §§10.1, 13.2–13.3. ABI расширен отдельной практикой, потому что он явно нужен в программе курса.
+**Further reading:** Effective C, Chapter 10, *Opaque Types*, *Executables*, *Linkage*, *Building the Code*; Modern C, §§10.1, 13.2–13.3. The ABI is extended as a separate practice because it is explicitly needed in the course program.

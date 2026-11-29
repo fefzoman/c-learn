@@ -1,4 +1,4 @@
-/* НАМЕРЕННОЕ UB. Запуск только по lessons/15-debugging.md; сборка: make ub. */
+/* Intentional undefined behavior. Build with make ub and run only as described in lessons/15-debugging.md. */
 #include <stdlib.h>
 
 int main(void)
@@ -8,11 +8,11 @@ int main(void)
         return 1;
     }
     *owner = 42;
-    /* Копия указателя не удерживает объект живым, в отличие от владеющей ссылки Python. */
+    /* Copying a pointer does not keep the pointed-to object alive, unlike an owning reference in Python. */
     int *alias = owner;
     free(owner);
-    /* Это меняет только owner. alias остаётся недействительным указателем после free. */
+    /* Only owner is changed. alias remains invalid after free. */
     owner = NULL;
-    /* Разыменование после освобождения — UB, даже если прежние байты ещё видны в памяти. */
+    /* Dereferencing after free causes undefined behavior even if the old bytes are still visible in memory. */
     return *alias;
 }

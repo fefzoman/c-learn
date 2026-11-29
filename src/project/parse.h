@@ -1,13 +1,13 @@
-/* Защита заголовка от повторного включения в одну единицу трансляции. */
+/* The guard prevents repeated inclusion within a translation unit. */
 #ifndef C_LEARN_PARSE_H
 #define C_LEARN_PARSE_H
 
 #include <stdbool.h>
 
 /*
- * text — заимствованная строка с NUL; out — адрес изменяемого int. Оба не NULL.
- * Допускаются пробельные символы вокруг десятичного числа. При отказе *out не меняется;
- * функция не владеет входной строкой и не продлевает её время жизни.
+ * text is a borrowed NUL-terminated string; out points to a writable int. Neither may be NULL.
+ * Whitespace is allowed around the decimal number. On failure, *out is unchanged.
+ * The function neither owns the input string nor extends its lifetime.
  */
 bool parse_int(const char *text, int *out);
 

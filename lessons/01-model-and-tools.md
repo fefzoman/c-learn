@@ -1,38 +1,38 @@
-# 01. Модель C и инструменты
+# 01. The C Model and Your First Build
 
-[Курс](../README.md) · [Далее: числа](02-numbers.md)
+[Course](../README.md) · [Next: Numbers](02-numbers.md)
 
-**Цель:** собрать программу и объяснить, что именно гарантируют язык, компилятор и среда выполнения. Предварительно нужен только опыт Python.
+**Goal:** Build a program and explain what the language, compiler, and runtime each guarantee. You only need prior experience with Python.
 
-## От Python к C
+## From Python to C
 
-В Python присваивание обычно связывает имя с объектом; тип принадлежит объекту. В C объявление `int count = 3` создаёт объект определённого типа, а присваивание меняет его значение. Тип задаёт допустимые операции, диапазон значений и требования к памяти, занимаемой объектом. Тип C `int` не расширяется автоматически при больших числах.
+In Python, an assignment usually binds a name to an object, and the object has a type. In C, a declaration such as `int count = 3` creates an object of a particular type, and an assignment changes its value. The type determines which operations are valid, which values the object can represent, and what storage it needs. A C `int` does not automatically grow to hold a larger number.
 
-C описывает **абстрактную машину (abstract machine)**: объекты, вычисления и наблюдаемое поведение программы. Компилятор переводит эту модель в инструкции целевой платформы. Он может убрать переменную, выполнить вычисление заранее или держать значение в регистре, если это сохраняет требуемое поведение корректной программы. Поэтому рисунок памяти — модель для рассуждений, а не гарантия буквального расположения всех переменных.
+C describes an **abstract machine**: the objects, computations, and observable behavior of a program. The compiler turns that model into instructions for the target platform. It can remove a variable, calculate a value in advance, or keep the value in a register, as long as it preserves the required behavior of a correct program. A memory diagram helps you reason about the program; it does not guarantee that every variable is physically stored where the diagram puts it.
 
-**Реализация со стандартным окружением (hosted implementation)** предоставляет обычную среду с `main` и стандартной библиотекой. **Автономная реализация (freestanding implementation)**, например среда для встроенного устройства, имеет другой набор обязательных возможностей и может начинать выполнение не с `main`. Курс использует первый вариант.
+A **hosted implementation** provides the familiar environment with `main` and the standard library. A **freestanding implementation**, such as an embedded environment, has a different set of requirements and need not start execution at `main`. This course uses hosted implementations.
 
 ```mermaid
 flowchart LR
-    A["Исходный файл .c и заголовки"] --> B["Препроцессор"]
-    B --> C["Компилятор"]
-    C --> D["Объектный файл .o"]
-    D --> E["Компоновщик и библиотеки"]
-    E --> F["Исполняемый файл"]
-    F --> G["Загрузчик и среда выполнения"]
+    A["C source file and headers"] --> B["Preprocessor"]
+    B --> C["Compiler"]
+    C --> D["Object file (.o)"]
+    D --> E["Linker and libraries"]
+    E --> F["Executable"]
+    F --> G["Loader and runtime"]
 ```
 
-В этой схеме этап ассемблирования скрыт внутри перехода к `.o`; подробно разберём его в уроке 12. `#include <stdio.h>` даёт объявления функций ввода-вывода, а их реализацию предоставляет стандартная библиотека. Заголовочный файл не является аналогом выполняемого Python `import`.
+This diagram folds the assembly step into the transition to an `.o` file. Lesson 12 shows each step separately. The directive `#include <stdio.h>` provides declarations for the I/O functions, while the standard library provides their implementations. Including a header is not the same as executing a Python `import`.
 
-### Что должно сохраниться после оптимизации
+### What optimization must preserve
 
-Представьте две версии `main`: в первой есть `int count = 1 + 2;` и вызов `printf("%d\n", count)`, во второй — сразу `printf("%d\n", 3)`. В абстрактной машине первая версия создаёт объект и читает его значение, но сама эта переменная не видна снаружи программы. Компилятор вправе её убрать: важны требуемые эффекты ввода-вывода и завершения программы, а не наличие ячейки с именем `count` в машинном коде. Поэтому отладчик в сборке с оптимизацией может не показать локальную переменную, хотя программа печатает правильный результат.
+Imagine two versions of `main`. The first uses `int count = 1 + 2;` and then calls `printf("%d\n", count)`. The second goes straight to `printf("%d\n", 3)`. In the abstract machine, the first version creates an object and reads its value, but the variable itself is not visible outside the program. The compiler can remove it: what matters is the required I/O and termination behavior, not whether the machine code reserves storage named `count`. That is why a debugger may not show a local variable in an optimized build even though the program prints the correct result.
 
-Различайте три момента отказа. Если удалить точку с запятой, компилятор не сможет разобрать исходный текст. При вызове объявленной пользовательской функции, определение которой забыли добавить в сборку, отдельный файл может скомпилироваться, но компоновщик не разрешит ссылку. Ошибку открытия файла можно обнаружить только во время выполнения: ни компилятор, ни компоновщик не знают, какой путь передаст пользователь. Успех на одном этапе не гарантирует успеха на следующем.
+Failures can happen at three different stages. If you remove a semicolon, the compiler cannot parse the source. If you call a declared function but leave its definition out of the build, the source file can compile, but the linker cannot resolve the reference. A file-open error, by contrast, can only be detected at runtime: neither the compiler nor the linker knows which path the user will supply. Success at one stage does not guarantee success at the next.
 
-## Практика
+## Practice
 
-Откройте [01_intro.c](../src/01_intro.c). `int main(void)` — функция без параметров, возвращающая код завершения процесса. Ноль или `EXIT_SUCCESS` означает успешное завершение; `EXIT_FAILURE` — неуспешное. Код завершения и текст в стандартном потоке вывода (`stdout`) — разные способы сообщить результат.
+Open [01_intro.c](../src/01_intro.c). The signature `int main(void)` declares a function with no parameters that returns a process exit status. Zero or `EXIT_SUCCESS` means success; `EXIT_FAILURE` means failure. The exit status and the text written to standard output (`stdout`) are separate ways to report a result.
 
 ```sh
 make build/01_intro
@@ -40,25 +40,25 @@ make build/01_intro
 echo $?
 ```
 
-Сначала появятся `step=0`, `step=1`, `step=2`; размер `int` зависит от реализации. В C17 значение `__STDC_VERSION__` равно `201710L`. `printf` использует строку формата: `%d` соответствует `int`, `%zu` — `size_t`, `%ld` — `long`. Несоответствие спецификатора формата типу аргумента может приводить к **неопределённому поведению (undefined behavior)**, а не к исключению наподобие Python `TypeError`.
+The program first prints `step=0`, `step=1`, and `step=2`. The size of `int` depends on the implementation. In C17, `__STDC_VERSION__` is `201710L`. The format string for `printf` tells it to expect an `int` for `%d`, a `size_t` for `%zu`, and a `long` for `%ld`. If the argument type does not match the format specifier, the result can be **undefined behavior**, not an exception like Python’s `TypeError`.
 
-В Makefile `-std=c17` выбирает версию языка, `-Wall -Wextra -Wpedantic` включают группы предупреждений, `-g` добавляет отладочную информацию, `-O0` упрощает наблюдение за шагами выполнения. Ни один набор предупреждений не доказывает корректность программы. При ручной сборке этого файла используйте ту же основу:
+In the Makefile, `-std=c17` selects the language version, `-Wall -Wextra -Wpedantic` enable groups of warnings, `-g` adds debug information, and `-O0` makes it easier to follow the program step by step. No set of warnings proves that a program is correct. To build this file by hand, use the same basic flags:
 
 ```sh
 cc -std=c17 -Wall -Wextra -Wpedantic -O0 -g src/01_intro.c -o build/intro_manual
 ```
 
-## Упражнения
+## Exercises
 
-1. Измените `count` на 0, затем на 5. Объясните число итераций без запуска.
-2. Верните `EXIT_FAILURE` и сравните напечатанный текст с результатом `echo $?`. Восстановите исходный код после опыта.
-3. Уберите `;` после объявления. Определите, на каком этапе обнаружена ошибка и почему исполняемый файл не обновился.
+1. Set `count` to 0, then to 5. Predict the number of iterations before running the program.
+2. Return `EXIT_FAILURE` and compare the printed text with the result of `echo $?`. Restore the original code afterward.
+3. Remove the `;` after the declaration. Identify which stage reports the error and why the executable was not updated.
 
 <details>
-<summary>Самопроверка</summary>
+<summary>Self-check</summary>
 
-При `count=0` тело цикла не выполняется. Код завершения не зависит от того, что успела напечатать программа. Пропущенная `;` вызывает диагностическое сообщение при компиляции, ещё до компоновки. Если после ошибки запустить существующий исполняемый файл, он может оказаться старой сборкой.
+With `count=0`, the loop body does not run. The exit status does not depend on what the program printed. A missing `;` produces a compiler diagnostic before linking. If you run an existing executable after a build error, you may be running an older build.
 
 </details>
 
-**Дальше из книги:** Effective C, глава 1, *Compiling and Running a Program*, *Portability*. Ссылки на оригинал — в [карте книг](book-map.md).
+**Further reading:** Effective C, chapter 1, *Compiling and Running a Program* and *Portability*. See the [reading map](book-map.md) for more pointers into the books.
