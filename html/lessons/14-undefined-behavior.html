@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>14. Undefined Behavior, Effective Type, and Aliasing</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#what-the-language-guarantees"><span>01</span>What the language guarantees</a></li><li><a href="#conditions-for-valid-access"><span>02</span>Conditions for valid access</a></li><li><a href="#effective-type-and-aliasing"><span>03</span>Effective type and aliasing</a></li><li><a href="#practice-and-exercises"><span>04</span>Practice and exercises</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="14-undefined-behavior-effective-type-and-aliasing">14. Undefined Behavior, Effective Type, and Aliasing</h1>
+<p class="lede"><a href="13-linker-abi.html">Previous</a> · <a href="../README.html">Course</a> · <a href="15-debugging.html">Next</a></p>
+</header><p><strong>Goal:</strong> Identify the rule a program violates before trying to explain a particular crash or the contents of memory.</p>
+<section class="chapter" aria-labelledby="what-the-language-guarantees"><h2 id="what-the-language-guarantees">What the language guarantees</h2>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Category</th>
+<th>Meaning</th>
+<th>Example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Defined behavior</td>
+<td>The language sets requirements for the result.</td>
+<td>Unsigned addition wraps modulo the size of the range.</td>
+</tr>
+<tr>
+<td>Implementation-defined behavior</td>
+<td>The implementation chooses an option and documents its choice.</td>
+<td>Whether plain <code>char</code> is signed.</td>
+</tr>
+<tr>
+<td>Unspecified behavior</td>
+<td>Several options are allowed, and the choice need not be documented.</td>
+<td>Evaluation order of independent function arguments.</td>
+</tr>
+<tr>
+<td>Undefined behavior (UB)</td>
+<td>The standard imposes no requirements on the behavior.</td>
+<td>Signed overflow or dereferencing a pointer past an array.</td>
+</tr>
+<tr>
+<td>Constraint violation</td>
+<td>Translation requires a diagnostic.</td>
+<td>Invalid operand types or conflicting declarations in the same translation unit.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Undefined behavior is not an exception that the runtime must catch. The program might crash, print plausible output, or lose a branch during optimization. “It works with <code>-O0</code>” does not prove correctness.</p>
+<p>A compiler can assume that a correct program has no UB. For example, it may simplify the signed comparison <code>x + 1 &gt; x</code> to true: when <code>x == INT_MAX</code>, the original expression already has undefined behavior. Prevent overflow before evaluating the operation, or use checked arithmetic.</p>
+</section><section class="chapter" aria-labelledby="conditions-for-valid-access"><h2 id="conditions-for-valid-access">Conditions for valid access</h2>
+<figure class="lesson-diagram" aria-labelledby="diagram-caption"><ol class="diagram-flow"><li><div class="diagram-card">Expression involving a pointer</div></li><li><div class="diagram-card">Is the object still alive?</div></li><li><div class="diagram-card"><strong>If yes:</strong> Are bounds and alignment satisfied?</div></li><li><div class="diagram-card"><strong>If yes:</strong> Is the access type allowed?</div></li><li><div class="diagram-card"><strong>If yes:</strong> Are the value and operation valid?</div></li><li><div class="diagram-card"><strong>If yes:</strong> All checked conditions are met</div></li></ol><figcaption id="diagram-caption">Checks for valid pointer access</figcaption></figure>
+<p>Common cases of UB include reading after <code>free</code>, using a returned pointer to a local variable after its lifetime ends, dereferencing a null or one-past pointer, modifying a string literal or an object defined with <code>const</code>, passing the wrong argument type for a <code>printf</code> specifier, and making unsequenced modifications to one scalar object. An uninitialized automatic scalar is not a source of valid “random” numbers.</p>
+</section><section class="chapter" aria-labelledby="effective-type-and-aliasing"><h2 id="effective-type-and-aliasing">Effective type and aliasing</h2>
+<p><strong>Aliasing</strong> means accessing the same storage through different expressions or pointers. That is not inherently a problem: two <code>int *</code> values can point to the same <code>int</code>. An object’s <strong>effective type</strong> determines which lvalue types you can use to access its stored value.</p>
+<p>For an object with a declared type, the declaration determines its effective type. Storage returned by <code>malloc</code> has no declared type, so stores and copies matter. For example, writing through an <code>int *</code> establishes <code>int</code> for that access and subsequent reads covered by the rule. Copying from a typed object with <code>memcpy</code> carries over its effective type for the subsequent accesses covered by the rule. A pointer cast alone does not create an object of a new type.</p>
+<p>Allowed access types include compatible types, corresponding qualified types, corresponding signed and unsigned types, certain aggregate or union types, and character types. Casting the address of an <code>int</code> to <code>float *</code> and reading <code>*p</code> as a floating-point value is a common violation. Sufficient size and alignment do not make it valid. The compiler can use these <strong>strict aliasing</strong> rules to optimize.</p>
+<p>Inspecting the object representation through an <code>unsigned char *</code> is allowed. The function <code>memcpy</code> can copy bytes without an unaligned access through a pointer to another type. But arbitrary bytes copied into a <code>double</code> need not form a valid representation. In <a href="../../src/14_representation.c">14_representation.c</a>, bytes from a valid double are copied back into another <code>double</code>, so the example does not depend on knowing the layout of IEEE 754 bits.</p>
+<p>Accessing network packet bytes through an arbitrary pointer type can violate alignment, effective type, and size requirements at the same time. Check the input length and reconstruct the values explicitly. A cast converts an expression; it does not validate data.</p>
+<h3 id="equal-size-does-not-grant-equal-access">Equal size does not grant equal access</h3>
+<p>Compare two cases. An object declared as <code>int n</code> does not change type after <code>(float *)&amp;n</code>. Even if the address meets both types’ alignment requirements, reading through a <code>float *</code> violates the access rule. In contrast, storage from <code>malloc(sizeof(int))</code> has no declared type. If allocation succeeds and you store <code>*p = 42</code> through <code>int *p</code>, a later read through an <code>int *</code> uses the effective type established by the store. That does not let you read the same bytes as a <code>float</code>.</p>
+<p>For the numeric value 42.0, convert the <strong>value</strong>: <code>float x = (float)n;</code> when <code>n == 42</code>. For the representation bytes, read them through an <code>unsigned char *</code>. These solve different problems; neither requires treating an <code>int</code> object as a <code>float</code> object.</p>
+</section><section class="chapter" aria-labelledby="practice-and-exercises"><h2 id="practice-and-exercises">Practice and exercises</h2>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make build/14_representation
+./build/14_representation
+</code></pre>
+<p>Expect <code>round trip=1.25</code>. The byte-by-byte output depends on the implementation. The next lesson runs intentionally faulty programs separately.</p>
+<ol>
+<li>Classify <code>UINT_MAX + 1U</code>, the signedness of <code>char</code>, the order of two independent arguments, and dereferencing after <code>free</code>.</li>
+<li>Why doesn’t <code>p != NULL</code> protect against use-after-free?</li>
+<li>Why doesn’t <code>memcpy</code> turn an in-memory struct into a portable serialized format?</li>
+</ol>
+<details>
+<summary>Self-check</summary>
+<p>The categories are defined behavior, implementation-defined behavior, unspecified order, and undefined behavior. A pointer can be invalid without being null: the object’s lifetime may have ended. The function <code>memcpy</code> copies bytes but does not define type widths, byte order, padding, or an external format.</p>
+</details>
+<p><strong>Further reading:</strong> Effective C, chapter 1, <em>Portability</em>, and chapters 2, 4, and 6; Modern C, §§12.4–12.7, 15.1, 19.2. Modern C expands on effective type in detail.</p>
+</section><footer class="footer"><a href="13-linker-abi.html">← 13. The Linker, Libraries, and ABI</a><a href="15-debugging.html">Next: 15. Debuggers, Sanitizers, and Tests</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

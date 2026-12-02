@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>02. Integers, Representation, and Conversions</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#size-and-representation"><span>01</span>Size and Representation</a></li><li><a href="#the-type-of-the-expression-is-more-important-than-the-type-of-the-result-variable"><span>02</span>The type of the expression is more important than the type of the result variable</a></li><li><a href="#operations-familiar-from-python"><span>03</span>Operations Familiar from Python</a></li><li><a href="#practice-and-exercises"><span>04</span>Practice and Exercises</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="02-integers-representation-and-conversions">02. Integers, Representation, and Conversions</h1>
+<p class="lede"><a href="01-model-and-tools.html">Previous</a> · <a href="../README.html">Course</a> · <a href="03-expressions.html">Next</a></p>
+</header><p><strong>Goal:</strong> To distinguish between a mathematical number, its type, and its representation in memory; to prevent overflow before calculation.</p>
+<section class="chapter" aria-labelledby="size-and-representation"><h2 id="size-and-representation">Size and Representation</h2>
+<p><code>sizeof(char) == 1</code> always. However, a byte in C contains <code>CHAR_BIT</code> bits, which is not necessarily 8; the minimum is 8. <code>sizeof</code> counts these bytes. For <code>int</code>, there is a guaranteed range of at least −32767…32767, not exactly 32 bits. To get the actual boundaries, refer to <code>&lt;limits.h&gt;</code>: <code>INT_MIN</code>, <code>INT_MAX</code>, <code>UINT_MAX</code>. <code>char</code>, <code>signed char</code>, and <code>unsigned char</code> are three different types; whether a regular <code>char</code> is signed or not depends on the implementation.</p>
+<p><code>CHAR_BIT</code> is a <strong>macro</strong> from <code>&lt;limits.h&gt;</code>, not a variable or function. The preprocessor substitutes its definition before the main compilation. In a Clang installation, the header contains <code>#define CHAR_BIT __CHAR_BIT__</code>: the compiler defines <code>__CHAR_BIT__</code> for the target platform. In your program, use the standard name <code>CHAR_BIT</code>. You cannot change the system header to change the sizes of the types; these sizes are determined by the implementation.</p>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Designation</th>
+<th>Meaning</th>
+<th>Source</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>CHAR_BIT</code></td>
+<td>Number of bits in a C byte, usually 8</td>
+<td><code>&lt;limits.h&gt;</code></td>
+</tr>
+<tr>
+<td><code>INT_MIN</code>, <code>INT_MAX</code></td>
+<td>Minimum and maximum <strong>values</strong> of <code>int</code>, not its size</td>
+<td><code>&lt;limits.h&gt;</code></td>
+</tr>
+<tr>
+<td><code>UINT_MAX</code></td>
+<td>Maximum of <code>unsigned int</code>; its minimum is always 0</td>
+<td><code>&lt;limits.h&gt;</code></td>
+</tr>
+<tr>
+<td><code>SIZE_MAX</code></td>
+<td>Maximum of the <code>size_t</code> type, not the amount of free memory</td>
+<td><code>&lt;stdint.h&gt;</code></td>
+</tr>
+<tr>
+<td><code>size_t</code></td>
+<td>Unsigned type of the result of <code>sizeof</code> and object sizes</td>
+<td><code>&lt;stddef.h&gt;</code> and some other headers, including <code>&lt;stdio.h&gt;</code></td>
+</tr>
+<tr>
+<td><code>intmax_t</code>, <code>uintmax_t</code></td>
+<td>Types representing all values of the corresponding signed and unsigned integer types in C17; their ranges are also finite</td>
+<td><code>&lt;stdint.h&gt;</code>, also available through <code>&lt;inttypes.h&gt;</code></td>
+</tr>
+<tr>
+<td><code>PRIdMAX</code></td>
+<td>String format fragment for decimal printing of <code>intmax_t</code></td>
+<td><code>&lt;inttypes.h&gt;</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>For example, if <code>sizeof(int) == 4</code> and <code>CHAR_BIT == 8</code>, the memory occupied by a single <code>int</code> is 32 bits. This does not necessarily mean 32 bits of a positive value; you need to consider the sign and possible padding. <code>sizeof</code> answers the question about memory size, while <code>INT_MAX</code> answers the question about the upper boundary of values.</p>
+<p>For N significant bits, an unsigned integer type represents values 0…2ᴺ−1. <strong>Unsigned arithmetic</strong> is performed modulo 2ᴺ: <code>UINT_MAX + 1U</code> results in 0. This &quot;wrapping around&quot; of the range is called <strong>wraparound</strong>. It is defined by the language, but it can still lead to logical errors when calculating buffer sizes.</p>
+<p>In <strong>two’s complement</strong>, the N-bit pattern of a negative x is the unsigned representation of 2ᴺ + x. In an 8-bit model: 5 → <code>00000101</code>, −5 → <code>11111011</code>, range −128…127. This is an example of an 8-bit type, not a statement about the size of <code>int</code>. C23 requires a two's complement representation for signed integer types; C17 allows for other representations as well. <strong>Signed integer overflow remains an undefined behavior in C23.</strong></p>
+<figure class="lesson-diagram" aria-labelledby="diagram-caption"><ol class="diagram-flow"><li><div class="diagram-card">Mathematical value: -5</div></li><li><div class="diagram-card">Type: signed, N bits wide</div></li><li><div class="diagram-card">Representation: two&#x27;s complement</div></li><li><div class="diagram-card">Byte order in memory</div></li></ol><figcaption id="diagram-caption">From a mathematical value to bytes in memory</figcaption></figure>
+<p><strong>Byte order (endianness)</strong> defines the arrangement of bytes in a multi-byte value; it does not change the value itself and is not related to the sign of the type. Some types may have padding bits that do not participate in the representation of the value. <code>&lt;stdint.h&gt;</code> provides <code>int32_t</code>, <code>uint64_t</code>, and other types of fixed width, <strong>if the implementation supports these types</strong>. <code>int_least32_t</code> specifies the minimum width. Use <code>size_t</code> for object sizes, and macros from <code>&lt;inttypes.h&gt;</code> such as <code>PRId32</code> for printing fixed-width integer types.</p>
+</section><section class="chapter" aria-labelledby="the-type-of-the-expression-is-more-important-than-the-type-of-the-result-variable"><h2 id="the-type-of-the-expression-is-more-important-than-the-type-of-the-result-variable">The type of the expression is more important than the type of the result variable</h2>
+<p><strong>Integer promotions:</strong> small integer types are typically promoted to <code>int</code>, and if their entire range does not fit, they are promoted to <code>unsigned int</code>. Then <strong>usual arithmetic conversions</strong> convert the operands to a common type. For example, in <code>-1 &lt; 1U</code>, the value -1 is converted to <code>unsigned int</code>, and the comparison is false. The rule &quot;unsigned type always wins&quot; is too simplistic: it takes into account the rank of the types and the representability of the values.</p>
+<p>Assigning the result to a wider type does not extend the already performed arithmetic. In the expression <code>long result = a * b</code>, the two operands <code>int</code> are first multiplied as <code>int</code>. Explicitly converting the type of one operand before multiplication can change the type of the operation, but the new type also has limits. The conversion itself does not check the range.</p>
+<h3 id="step-by-step-analysis-why-comparison-changes-meaning">Step-by-step analysis: why comparison changes meaning</h3>
+<p>In <code>-1 &lt; 1U</code>, both operands already have a rank of <code>int</code>: on the left <code>int</code>, on the right <code>unsigned int</code>. When the ranks are the same, the signed operand is converted to unsigned. Converting -1 gives <code>UINT_MAX</code>, and now two <strong>unsigned</strong> values are compared: <code>UINT_MAX &lt; 1U</code> is false. The expression <code>-1L &lt; 1U</code> requires a new analysis: if <code>long</code> can accommodate the entire range of <code>unsigned int</code>, both operands become <code>long</code>, and the comparison is true. If it cannot, they become <code>unsigned long</code>, and the comparison is false. The same expression is not required to produce the same result on platforms with different type ranges.</p>
+<p>To check an expression, first list the type of each operand, then perform the promotions, determine the common type of the operation, and only then consider the conversion when assigning. On a machine with a 32-bit <code>int</code> and a 64-bit <code>long</code>, for <code>int a = 50000, b = 50000;</code>, the expression <code>(long)(a * b)</code> is too late: the product no longer fits in an <code>int</code>. The expression <code>(long)a * b</code> calculates the product in <code>long</code> and gives 2500000000. Without a size constraint on <code>long</code>, this technique itself does not guarantee that the result will fit.</p>
+<p>Before the signed addition <code>a + b</code>, check: if <code>b &gt; 0</code>, then <code>a &lt;= INT_MAX - b</code>; if <code>b &lt; 0</code>, then <code>a &gt;= INT_MIN - b</code>. It's too late to check for overflow after the signed result has been calculated. In <a href="../../src/02_integers.c">02_integers.c</a>, this is done by <code>add_int</code>. For now, read <code>*out</code> as a record of the result through a pointer – this mechanism will be covered in lesson 05.</p>
+</section><section class="chapter" aria-labelledby="operations-familiar-from-python"><h2 id="operations-familiar-from-python">Operations Familiar from Python</h2>
+<p>Integer division in C rounds towards zero: <code>-7 / 3 == -2</code>, <code>-7 % 3 == -1</code>. Python's <code>//</code> rounds down. Division by zero is undefined behavior; <code>INT_MIN / -1</code> is also invalid if the result cannot be represented as an <code>int</code>.</p>
+<p>For bit masks, use unsigned types: <code>|</code> sets bits, <code>&amp;</code> can clear bits with a mask, <code>^</code> toggles bits, <code>~</code> inverts bits. The number of bits to shift must be non-negative and less than the width of the left operand after integer promotion. Shifting signed values has additional restrictions; avoid them for portable bit manipulation.</p>
+<p><code>float</code>, <code>double</code>, <code>long double</code> are finite, approximate models of floating-point numbers. On typical IEEE 754 platforms, Python's <code>float</code> is close to C's <code>double</code>, but ISO C does not require a single representation everywhere. The decimal <code>0.1</code> is usually not represented exactly in binary. For measurements, specify an acceptable absolute or relative error; there is no universal tolerance. On IEEE 754 platforms, NaN (Not a Number) is not equal to itself. Boundaries and precision are described in <code>&lt;float.h&gt;</code>, and functions for classifying values are in <code>&lt;math.h&gt;</code>.</p>
+</section><section class="chapter" aria-labelledby="practice-and-exercises"><h2 id="practice-and-exercises">Practice and Exercises</h2>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make build/02_integers
+./build/02_integers
+</code></pre>
+<p>Predict <code>unsigned wrap=0</code>, <code>sum=42</code>, rejection of <code>INT_MAX + 1</code>, and the result of a negative division. The last digits of floating-point numbers depend on the implementation.</p>
+<ol>
+<li>Add a check in <code>src/exercises</code> for multiplication of non-negative sizes: first, compare with <code>SIZE_MAX / element_size</code>, then perform the operation. Handle the case of a zero element size separately.</li>
+<li>Predict the value of <code>size_t n = 0; size_t last = n - 1;</code>. Is there an element in an empty array with that index?</li>
+<li>Extend the <code>add_int</code> checks to include the cases <code>INT_MIN + (-1)</code>, <code>INT_MIN + 1</code>, and <code>INT_MAX + 0</code>.</li>
+</ol>
+<details>
+<summary>Self-check</summary>
+<p>After assigning to <code>last</code>, the result is <code>SIZE_MAX</code>: even if a specific implementation allows calculating <code>n - 1</code> as a signed -1, the conversion to <code>size_t</code> gives the maximum value of that type. This number does not become a valid index; first, you need to check that the array is not empty. In the three addition checks, the results are: rejection, <code>INT_MIN + 1</code>, and <code>INT_MAX</code>. Before dividing by <code>element_size</code>, you need to exclude zero. When allocating memory, it is generally more reasonable to explicitly reject zero sizes or return a documented empty state.</p>
+</details>
+<p><strong>Further reading:</strong> Chapter 3, <em>Integers</em>, <em>Arithmetic Conversion</em>, <em>Floating-Point Representation</em>; Chapter 4, <em>Bitwise Operators</em>; Appendix, <em>Integer Types and Representations</em>.</p>
+</section><footer class="footer"><a href="01-model-and-tools.html">← 01. The C Model and Your First Build</a><a href="03-expressions.html">Next: 03. Expressions, Functions, and Control Flow</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>24. Nonlocal Jumps, Signals, and Synchronization Protocols</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#jumping-without-ordinary-returns"><span>01</span>Jumping without ordinary returns</a></li><li><a href="#a-signal-handler-notifies-the-main-code"><span>02</span>A signal handler notifies the main code</a></li><li><a href="#passing-a-value-with-a-condition-variable"><span>03</span>Passing a value with a condition variable</a></li><li><a href="#publication-with-release-and-acquire"><span>04</span>Publication with release and acquire</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="24-nonlocal-jumps-signals-and-synchronization-protocols">24. Nonlocal Jumps, Signals, and Synchronization Protocols</h1>
+<p class="lede"><a href="23-storage-extensions.html">Previous</a> · <a href="../README.html">Course</a> · <a href="25-engineering.html">Next</a></p>
+</header><p>Returning an error normally gives the caller a chance to close a file or free memory. A nonlocal jump, a signal, and waking another thread affect the usual execution order in different ways. To choose the right mechanism, first decide which code still owns the state.</p>
+<section class="chapter" aria-labelledby="jumping-without-ordinary-returns"><h2 id="jumping-without-ordinary-returns">Jumping without ordinary returns</h2>
+<p>The macro <code>setjmp</code> saves an active function’s context. The function <code>longjmp</code> returns control to that point with a nonzero result; passing 0 produces 1. Use <code>setjmp</code> in an allowed condition such as <code>if (setjmp(recovery) == 0)</code>, not as a variable initializer. Don’t jump back to a function that has already returned or to another thread. There is also a restriction if the <code>setjmp</code> call was inside the scope of an identifier with a variably modified type and execution has since left that scope.</p>
+<p>The skipped functions do not run cleanup. In the function that called <code>setjmp</code>, an automatic variable without <code>volatile</code> that changed after the save has an indeterminate value after the jump. Returning an error is usually simpler. If a jump is necessary, decide ahead of time where recovery happens and who owns the resources. The example below acquires no resource and passes the result through the jump rather than through a modified local variable.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-c">#include &lt;setjmp.h&gt;
+#include &lt;stdlib.h&gt;
+
+static void stop(jmp_buf recovery)
+{
+    longjmp(recovery, 2);
+}
+
+int main(void)
+{
+    jmp_buf recovery;
+    switch (setjmp(recovery)) {
+    case 0:
+        stop(recovery);
+        return EXIT_FAILURE;
+    case 2:
+        return EXIT_SUCCESS;
+    default:
+        return EXIT_FAILURE;
+    }
+}
+</code></pre>
+<p>Save this as <code>src/exercises/jump.c</code> and build it with <code>cc -std=c17 src/exercises/jump.c -o build/jump</code>. It should exit with status 0. What if you open a file between the save and the jump? The jump doesn’t close it. Keep ownership outside the skipped region or return normally and clean up.</p>
+</section><section class="chapter" aria-labelledby="a-signal-handler-notifies-the-main-code"><h2 id="a-signal-handler-notifies-the-main-code">A signal handler notifies the main code</h2>
+<p>An asynchronous signal can interrupt code in the middle of a library call. Don’t call <code>printf</code>, the allocator, or lock functions from the handler. In this portable, single-threaded example, the handler assigns to a <code>volatile sig_atomic_t</code> flag. The main code checks it and exits normally. This is not a way for threads to communicate. On POSIX, real handlers are normally installed with <code>sigaction</code>; the async-signal-safe contract limits what they can do. Don’t move the previous example’s <code>longjmp</code> into an asynchronous handler.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-c">#include &lt;signal.h&gt;
+#include &lt;stdlib.h&gt;
+
+static volatile sig_atomic_t interrupted;
+
+static void request_stop(int sig)
+{
+    (void)sig;
+    interrupted = 1;
+}
+
+int main(void)
+{
+    if (signal(SIGINT, request_stop) == SIG_ERR || raise(SIGINT) != 0) {
+        return EXIT_FAILURE;
+    }
+    return interrupted ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+</code></pre>
+<p>Save this as <code>src/exercises/stop.c</code> and build it with <code>cc -std=c17 src/exercises/stop.c -o build/stop</code>. Calling <code>raise</code> lets you exercise the handler without pressing Ctrl+C. The flag records that a signal occurred, not how many signals occurred.</p>
+</section><section class="chapter" aria-labelledby="passing-a-value-with-a-condition-variable"><h2 id="passing-a-value-with-a-condition-variable">Passing a value with a condition variable</h2>
+<p>The <a href="../../src/24_mailbox.c">producer–consumer example</a> passes one integer. One mutex protects both the value and the predicate “the slot is full.” If the consumer arrives first, <code>pthread_cond_wait</code> atomically releases the mutex and begins waiting; it reacquires the mutex before returning. If the producer arrives first, the consumer sees that the predicate is already true. A notification is not stored as a substitute for the predicate. After each wake-up, check the predicate again in a loop.</p>
+<p>Each thread calls <code>pthread_once</code> before reading the shared offset. The producer adds the offset and the consumer subtracts it. Initialization runs once, and calls that return see the initialized state. The ISO C facilities <code>call_once</code>, <code>mtx_t</code>, and <code>cnd_t</code> serve similar roles; the example uses POSIX.</p>
+<p>If the protocol supports closing the mailbox, the consumer waits only while it is empty <strong>and</strong> still open. The thread that closes it changes the state under the mutex and wakes all waiters with <code>pthread_cond_broadcast</code>. For a bounded wait, use <code>pthread_cond_timedwait</code> with an absolute deadline on the condition variable’s configured clock. Don’t wait for a thread with <code>join</code> while holding a mutex it needs.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make LDLIBS=-pthread build/24_mailbox
+./build/24_mailbox
+</code></pre>
+<p>Expect <code>received=42</code>. Try reversing which thread starts first without assuming any delays. The result should stay the same whichever thread arrives first.</p>
+<p>To reason about the protocol, imagine removing the notification or the predicate. Without notification, a consumer that is already waiting may not wake after the store. Without a predicate, a notification sent before the wait leaves no record that the value is ready. Checking with <code>if</code> instead of <code>while</code> could let the consumer read after a wake-up while the slot is still empty. The mutex protects the state, the predicate says whether the consumer can proceed, and the notification gives it a reason to check again.</p>
+</section><section class="chapter" aria-labelledby="publication-with-release-and-acquire"><h2 id="publication-with-release-and-acquire">Publication with release and acquire</h2>
+<p>Unlike the counter in <a href="19-threads-atomics.html">lesson 19</a>, this example must publish a <strong>different</strong>, non-atomic field. The only producer writes the field, then sets a flag with a release operation. The only reader accesses the field after an acquire load that observes the value from that release store. Together the operations make the field write happen before the read. Replacing either operation with relaxed ordering removes that guarantee. An additional <code>join</code> in the calling thread does not reorder a read the worker already performed.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-c">#include &lt;pthread.h&gt;
+#include &lt;stdatomic.h&gt;
+#include &lt;stdbool.h&gt;
+#include &lt;stdlib.h&gt;
+
+static atomic_bool ready = false;
+static int payload;
+static int received;
+
+static void *read_once(void *arg)
+{
+    (void)arg;
+    while (!atomic_load_explicit(&amp;ready, memory_order_acquire)) {
+        // shortcut: brief busy-wait only; use a mutex and condition variable for longer waits.
+    }
+    received = payload;
+    return NULL;
+}
+
+int main(void)
+{
+    pthread_t reader;
+    if (pthread_create(&amp;reader, NULL, read_once, NULL) != 0) {
+        return EXIT_FAILURE;
+    }
+    payload = 42;
+    atomic_store_explicit(&amp;ready, true, memory_order_release);
+    if (pthread_join(reader, NULL) != 0) {
+        return EXIT_FAILURE;
+    }
+    return received == 42 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+</code></pre>
+<p>Save this as <code>src/exercises/publish.c</code> and build it with <code>cc -std=c17 -pthread src/exercises/publish.c -o build/publish</code>. The flag is set only once, the data does not change after publication, and <code>join</code> separately orders the read of <code>received</code> from <code>main</code>. Do not reuse the flag for another message without a new protocol. Repeated runs check the example’s result, but the guarantee follows from the ordering rules, not from what you observe the scheduler doing.</p>
+<p>Next, <a href="27-thread-lifecycle.html">lesson 27</a> separates result readiness from thread termination and compares memory orders across two atomic objects.</p>
+<p><strong>Further reading:</strong> Modern C, §§19.5–19.6, 20.2–20.7, 21.1–21.4.</p>
+</section><footer class="footer"><a href="23-storage-extensions.html">← 23. Runtime Sizes, Alignment, and C23 Additions</a><a href="25-engineering.html">Next: 25. Style, Component Boundaries, and Performance Diagnostics</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

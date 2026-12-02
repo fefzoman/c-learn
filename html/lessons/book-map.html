@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>Reading Map and Sources</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#what-the-course-draws-on"><span>01</span>What the course draws on</a></li><li><a href="#readings-by-lesson"><span>02</span>Readings by lesson</a></li><li><a href="#why-the-course-goes-beyond-the-core-topics"><span>03</span>Why the course goes beyond the core topics</a></li><li><a href="#a-short-reading-path"><span>04</span>A short reading path</a></li><li><a href="#additional-primary-sources"><span>05</span>Additional primary sources</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="reading-map-and-sources">Reading Map and Sources</h1>
+<p class="lede"><a href="../README.html">Course</a> · <a href="glossary.html">Glossary</a></p>
+</header><section class="chapter" aria-labelledby="what-the-course-draws-on"><h2 id="what-the-course-draws-on">What the course draws on</h2>
+<p>The <a href="../../books"><code>books</code></a> directory contains two books in two formats:</p>
+<ul>
+<li>Robert C. Seacord, <strong>Effective C, 2nd Edition</strong>: <a href="../../books/Seacord%20Robert%20-%20Effective%20C%2C%202nd%20Edition%20-%202025.epub">EPUB</a>, <a href="../../books/Seacord%20Robert%20-%20Effective%20C%2C%202nd%20Edition%20-%202025.pdf">PDF</a>.</li>
+<li>Jens Gustedt, <strong>Modern C, 3rd Edition</strong>: <a href="../../books/Gustedt%20Jens%20-%20Modern%20C%2C%203rd%20Edition%20-%202025.epub">EPUB</a>, <a href="../../books/Gustedt%20Jens%20-%20Modern%20C%2C%203rd%20Edition%20-%202025.pdf">PDF</a>.</li>
+</ul>
+<p>The course draws on selected sections about types, conversions, evaluation order, lifetimes, allocation, strings, I/O, compilation, effective type, diagnostics, qualifiers, and threading. The reading map was prepared from the EPUB contents and the relevant sections, not a page-by-page review of both books. The PDFs are an alternative; page numbers can vary by file or reader.</p>
+<p>The lessons and practice programs were written for this course. They connect the core C concepts in an order that makes sense for someone coming from Python. Selected book sections fill gaps or deepen the explanations and exercises. Section titles below match the books so you can find them easily.</p>
+</section><section class="chapter" aria-labelledby="readings-by-lesson"><h2 id="readings-by-lesson">Readings by lesson</h2>
+<p>The <em>Effective C</em> column lists chapter numbers and selected section titles. The <em>Modern C</em> column uses section numbers from the third edition. These are starting points for further reading, not prerequisites.</p>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>Effective C, 2nd Edition</th>
+<th>Modern C, 3rd Edition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="01-model-and-tools.html">01: The C model</a></td>
+<td>1: <em>Compiling and Running a Program</em>, <em>Portability</em></td>
+<td>1.2; 5.1 <em>The abstract state machine</em></td>
+</tr>
+<tr>
+<td><a href="02-numbers.html">02: Numbers</a></td>
+<td>3: <em>Integers</em>, <em>Arithmetic Conversion</em>, <em>Floating-Point Representation</em>; 4: <em>Bitwise Operators</em></td>
+<td>4.2; 5.4; 5.7 <em>Binary representations</em>; 8.2</td>
+</tr>
+<tr>
+<td><a href="03-expressions.html">03: Expressions</a></td>
+<td>4: <em>Order of Evaluation</em>; 5: <em>Control Flow</em></td>
+<td>3; 4.6; 7.1; 19.2 <em>Sequencing</em></td>
+</tr>
+<tr>
+<td><a href="04-objects-addresses.html">04: Objects</a></td>
+<td>2: <em>Entities</em>; 4: <em>sizeof Operator</em>; 8: <em>Endian</em></td>
+<td>5.1.3; 12.1 <em>A uniform memory model</em></td>
+</tr>
+<tr>
+<td><a href="05-pointers.html">05: Pointers</a></td>
+<td>2: <em>Swapping Values</em>, <em>Pointer</em>, <em>const</em></td>
+<td>11.1 <em>Pointer operations</em>, including <em>Pointer validity</em></td>
+</tr>
+<tr>
+<td><a href="06-arrays.html">06: Arrays</a></td>
+<td>2: <em>Array</em>; 4: <em>Pointer Arithmetic</em></td>
+<td>6.1; 11.3 <em>Pointers and arrays</em></td>
+</tr>
+<tr>
+<td><a href="07-lifetime.html">07: Lifetime</a></td>
+<td>2: <em>Scope</em>, <em>Storage Duration</em>; 6: <em>The Heap and Memory Managers</em></td>
+<td>13.2 <em>Storage duration, lifetime, and visibility</em>; 13.5</td>
+</tr>
+<tr>
+<td><a href="08-allocation.html">08: Allocation</a></td>
+<td>6: <em>Memory Management</em>, <em>Memory States</em></td>
+<td>13.1.1–13.1.2: array resizing and allocation consistency</td>
+</tr>
+<tr>
+<td><a href="09-strings.html">09: Strings</a></td>
+<td>7: <em>Characters and Strings</em></td>
+<td>6.1.5; 8.5; 14.3–14.5: extended character sets, UTF encodings, and conversions</td>
+</tr>
+<tr>
+<td><a href="10-struct-layout.html">10: Structs</a></td>
+<td>2: <em>Structure</em>, <em>Union</em>, <em>Alignment</em>; 6: <em>Flexible Array Members</em></td>
+<td>5.5; 5.6.4; 6.3–6.4; 12.2; 12.7; 13.1.3</td>
+</tr>
+<tr>
+<td><a href="11-io-errors.html">11: I/O</a></td>
+<td>8: <em>Input/Output</em></td>
+<td>8.1.3; 8.4–8.5; 14.1–14.2; 15.6 <em>Error checking and cleanup</em></td>
+</tr>
+<tr>
+<td><a href="12-compilation-units.html">12: Compilation</a></td>
+<td>9: <em>Preprocessor</em>; 10: <em>Structuring a Simple Program</em></td>
+<td>2.2–2.3; 8.1.1; 10.1–10.2; 17.1</td>
+</tr>
+<tr>
+<td><a href="13-linker-abi.html">13: The linker and the ABI</a></td>
+<td>10: <em>Opaque Types</em>, <em>Executables</em>, <em>Linkage</em>, <em>Building the Code</em></td>
+<td>10.1; 13.2–13.3. The lesson also uses a platform ABI specification and a measurement exercise.</td>
+</tr>
+<tr>
+<td><a href="14-undefined-behavior.html">14: Undefined behavior</a></td>
+<td>1: <em>Implementation-Defined</em>, <em>Unspecified</em>, <em>Undefined Behavior</em>; 4, 6</td>
+<td>12.4–12.7: pointer conversions, effective type, and alignment; 15.1</td>
+</tr>
+<tr>
+<td><a href="15-debugging.html">15: Diagnostics</a></td>
+<td>11: <em>Assertions</em>, <em>Static Analysis</em>, <em>Dynamic Analysis</em>, <em>AddressSanitizer</em></td>
+<td>8.8; 15; 16.4 <em>Measurement and inspection</em></td>
+</tr>
+<tr>
+<td><a href="16-c23.html">16: C23</a></td>
+<td>Appendix: <em>The Fifth Edition of the C Standard (C23)</em></td>
+<td>5.6.5; 5.7.7; 8.2; 18.2–18.3; appendices B–C</td>
+</tr>
+<tr>
+<td><a href="17-callbacks-qualifiers.html">17: Callbacks</a></td>
+<td>2: <em>Type Qualifiers</em></td>
+<td>11.4 <em>Function pointers</em>; 16.1–16.4; 18.1.5–18.1.6</td>
+</tr>
+<tr>
+<td><a href="18-project.html">18: Project</a></td>
+<td>6, 8, 10–11</td>
+<td>10.1; 13.1.1–13.1.2; 14.1; 15.6</td>
+</tr>
+<tr>
+<td><a href="19-threads-atomics.html">19: Threads</a></td>
+<td>Chapter 2 mentions thread storage duration; see <em>Modern C</em> for threading.</td>
+<td>19.2; 20 <em>Threads</em>; 21 <em>Atomic access and memory consistency</em></td>
+</tr>
+</tbody>
+</table></div>
+<h3 id="advanced-lessons">Advanced lessons</h3>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Lesson</th>
+<th>Effective C, 2nd Edition</th>
+<th>Modern C, 3rd Edition</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="20-runtime-numerics.html">20: Numerics and the process environment</a></td>
+<td>3: <em>Floating-Point Representation</em>; appendix: <em>IEEE Floating-Point Support</em></td>
+<td>§§5.3.1, 8.3, 8.6–8.8</td>
+</tr>
+<tr>
+<td><a href="21-stream-formats.html">21: Stream formats</a></td>
+<td>7: <em>Character Conversion</em>; 8: <em>Stream Orientation</em>, <em>Reading Formatted Text Streams</em>, <em>Reading from and Writing to Binary Streams</em></td>
+<td>§§14.2–14.6</td>
+</tr>
+<tr>
+<td><a href="22-generic-interfaces.html">22: Variadic interfaces and type selection</a></td>
+<td>9: <em>Macro Replacement</em>, <em>Type-Generic Macros</em>, <em>Predefined Macros</em></td>
+<td>§§17.2–17.5, 18.1.4, 18.1.7, 18.2–18.4</td>
+</tr>
+<tr>
+<td><a href="23-storage-extensions.html">23: Additional storage techniques</a></td>
+<td>2: <em>Variably Modified Types</em>; 6: <em>Memory Management</em>, <em>Other Dynamically Allocated Storage</em>; appendix: <em>Enumeration Types</em></td>
+<td>§§5.6.5, 5.7.7, 6.1, 13.1, 18.3; appendices B–C</td>
+</tr>
+<tr>
+<td><a href="24-control-concurrency.html">24: Nonlocal jumps, signals, and synchronization</a></td>
+<td>—</td>
+<td>§§19.5–19.6, 20.2–20.7, 21.1–21.4</td>
+</tr>
+<tr>
+<td><a href="25-engineering.html">25: Style, components, and tools</a></td>
+<td>10: <em>Coupling and Cohesion</em>; 11: <em>Static Analysis</em>, <em>Dynamic Analysis</em></td>
+<td>chapters 9–10, §§16.1–16.4</td>
+</tr>
+<tr>
+<td><a href="26-recursive-descent.html">26: Recursive descent</a></td>
+<td>—</td>
+<td>§§19.1–19.4</td>
+</tr>
+<tr>
+<td><a href="27-thread-lifecycle.html">27: Thread lifecycle and memory consistency</a></td>
+<td>—</td>
+<td>§§20.3, 20.6–20.7, 21.1–21.4</td>
+</tr>
+</tbody>
+</table></div>
+</section><section class="chapter" aria-labelledby="why-the-course-goes-beyond-the-core-topics"><h2 id="why-the-course-goes-beyond-the-core-topics">Why the course goes beyond the core topics</h2>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Additional concept</th>
+<th>Why it matters</th>
+<th>Where to find it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Abstract machine, implementation-defined behavior, and unspecified behavior</td>
+<td>Separate C’s rules from a one-off observation of generated code.</td>
+<td>01, 14</td>
+</tr>
+<tr>
+<td>Integer promotions, arithmetic conversions, and overflow checks</td>
+<td>Avoid calculating the wrong index or allocation size.</td>
+<td>02, 08, 16</td>
+</tr>
+<tr>
+<td>Floating point, rounding, bit operations, and byte order</td>
+<td>Understand number representations and read real binary data.</td>
+<td>02, 04</td>
+</tr>
+<tr>
+<td>Lvalues, pass-by-value, pointers to pointers, and const</td>
+<td>Explain how C updates data and output parameters without a misleading analogy to Python references.</td>
+<td>03–05</td>
+</tr>
+<tr>
+<td>Sequencing and short-circuit evaluation</td>
+<td>Avoid undefined behavior even before working with allocated memory.</td>
+<td>03, 14</td>
+</tr>
+<tr>
+<td>Scope, storage duration, and linkage</td>
+<td>Separate name visibility, object lifetime, and identity across translation units.</td>
+<td>07, 12–13</td>
+</tr>
+<tr>
+<td>Ownership, borrowing, failure conditions, and pointer invalidation after realloc</td>
+<td>Make malloc and free usable in real interfaces.</td>
+<td>08, 18</td>
+</tr>
+<tr>
+<td>Strings, capacity, NUL, UTF-8, and locale</td>
+<td>Explain common bounds errors and unexpected length calculations.</td>
+<td>09, 11</td>
+</tr>
+<tr>
+<td>Padding, equality, and serialization</td>
+<td>Explain why the size of a struct does not define a portable file format.</td>
+<td>10, 13</td>
+</tr>
+<tr>
+<td>Initialization, typedef, compound literals, tagged unions, and flexible arrays</td>
+<td>Represent alternatives and variable-sized data.</td>
+<td>10, 18</td>
+</tr>
+<tr>
+<td>I/O stream state, EOF, errno, parsing, and cleanup</td>
+<td>Handle data and errors from outside the program.</td>
+<td>11, 18</td>
+</tr>
+<tr>
+<td>Header guards, macros, static inline, and opaque types</td>
+<td>Build maintainable interfaces across translation units.</td>
+<td>12–13</td>
+</tr>
+<tr>
+<td>Effective type and aliasing</td>
+<td>Explain why a valid address and size alone do not make an access valid.</td>
+<td>14; see <em>Modern C</em> §12.6</td>
+</tr>
+<tr>
+<td>Debuggers, assertions, sanitizers, and regression tests</td>
+<td>Investigate failures and check fixes.</td>
+<td>15, 18</td>
+</tr>
+<tr>
+<td>Function pointers and context</td>
+<td>Implement callbacks and use library interfaces.</td>
+<td>17</td>
+</tr>
+<tr>
+<td>Restrict, measurement, and algorithmic complexity</td>
+<td>Relate correctness and performance without guessing what gets optimized.</td>
+<td>17–18</td>
+</tr>
+<tr>
+<td>Threads, atomics, data races, and happens-before</td>
+<td>Show why volatile or an ordinary shared pointer does not synchronize threads.</td>
+<td>19; see <em>Modern C</em> chapters 20–21</td>
+</tr>
+</tbody>
+</table></div>
+</section><section class="chapter" aria-labelledby="a-short-reading-path"><h2 id="a-short-reading-path">A short reading path</h2>
+<p>After lessons 04–08, read the listed sections in chapters 2 and 6 of <em>Effective C</em>. After lesson 14, read <em>Modern C</em> §§12.4–12.7 for why valid bytes don’t necessarily permit access through a particular type. For the project, start with chapter 10 of <em>Effective C</em> and §§10.1, 13.1.2, and 15.6 of <em>Modern C</em>. Read chapters 20–21 of <em>Modern C</em> before experimenting with memory orders.</p>
+<p>The course does not cover the details of embedded systems and device registers, SIMD, implementation of a full Unicode library or allocator, memory reclamation in lock-free data structures, or the CPython extension interface.</p>
+</section><section class="chapter" aria-labelledby="additional-primary-sources"><h2 id="additional-primary-sources">Additional primary sources</h2>
+<ul>
+<li><a href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf">WG14 N3096</a>: A public working draft of C23 for checking precise rules and looking up standard library functions. It is not the final published ISO edition.</li>
+<li><a href="https://clang.llvm.org/c_status.html">Clang C language support</a>: Compiler language support. Check SDK headers and library support separately.</li>
+<li><a href="https://clang.llvm.org/docs/AddressSanitizer.html">AddressSanitizer</a>, <a href="https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html">UndefinedBehaviorSanitizer</a>, and <a href="https://clang.llvm.org/docs/ThreadSanitizer.html">ThreadSanitizer</a>: Official options, limitations, and supported checks.</li>
+<li><a href="https://github.com/ARM-software/abi-aa/blob/main/aapcs64/aapcs64.rst">Arm AAPCS64</a>: An example of a concrete ABI’s rules for layout and function calls, not a universal ABI for C.</li>
+</ul>
+<p>The executable examples were checked locally on arm64 macOS with Apple Clang 21. That does not cover all C implementations. Measure addresses, sizes, padding, and assembly on your machine rather than memorizing them as properties of the language.</p>
+</section><footer class="footer"><a href="27-thread-lifecycle.html">← 27. Thread Lifecycle, Liveness, and Sequential Consistency</a><a href="glossary.html">Next: Glossary</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

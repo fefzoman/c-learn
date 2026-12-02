@@ -1,0 +1,7 @@
+@media (max-width: 480px) {
+  .diagram-grid { grid-template-columns: 1fr; }
+}
+@media print {
+  .table-scroll { overflow: visible; }
+  details::details-content { content-visibility: visible; }
+}

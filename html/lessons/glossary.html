@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>Glossary</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#terms"><span>01</span>Terms</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="glossary">Glossary</h1>
+<p class="lede"><a href="../README.html">Course</a> · <a href="book-map.html">Reading map</a></p>
+</header><p>Use these terms to look up more detail in C documentation. The linked lessons put the definitions to work in examples.</p>
+<section class="chapter" aria-labelledby="terms"><h2 id="terms">Terms</h2><div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Term</th>
+<th>Meaning</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>abstract machine</td>
+<td>The C execution model whose observable behavior the compiler must preserve.</td>
+<td><a href="01-model-and-tools.html">01</a></td>
+</tr>
+<tr>
+<td>object</td>
+<td>A region of storage for data that can represent values.</td>
+<td><a href="04-objects-addresses.html">04</a></td>
+</tr>
+<tr>
+<td>object representation</td>
+<td>The bytes and bits that represent an object’s value, including any padding.</td>
+<td><a href="02-numbers.html">02</a>, <a href="14-undefined-behavior.html">14</a></td>
+</tr>
+<tr>
+<td>address</td>
+<td>The location of an object in the memory model, typically in a process’s virtual address space.</td>
+<td><a href="04-objects-addresses.html">04</a></td>
+</tr>
+<tr>
+<td>pointer</td>
+<td>A typed value that can point to an object or function, point one past an array, or be null. A variable that stores a pointer is itself an object.</td>
+<td><a href="05-pointers.html">05</a></td>
+</tr>
+<tr>
+<td>dereference / indirection</td>
+<td>The operation <code>*p</code>, which designates what the pointer points to. It is valid only when the access rules are satisfied.</td>
+<td><a href="05-pointers.html">05</a></td>
+</tr>
+<tr>
+<td>null pointer</td>
+<td>A pointer that does not point to an object or a function. Do not dereference it.</td>
+<td><a href="05-pointers.html">05</a></td>
+</tr>
+<tr>
+<td>lvalue</td>
+<td>An expression that designates an object. A modifiable lvalue allows a write.</td>
+<td><a href="05-pointers.html">05</a></td>
+</tr>
+<tr>
+<td>sizeof</td>
+<td>The operator that gives a size in C bytes as a <code>size_t</code>.</td>
+<td><a href="04-objects-addresses.html">04</a></td>
+</tr>
+<tr>
+<td>CHAR_BIT</td>
+<td>A macro from <code>&lt;limits.h&gt;</code> giving the number of bits in one C byte, not the width of an <code>int</code>.</td>
+<td><a href="02-numbers.html">02</a></td>
+</tr>
+<tr>
+<td>INT_MIN / INT_MAX / UINT_MAX</td>
+<td>Macros in <code>&lt;limits.h&gt;</code> that give the limits of <code>int</code> and <code>unsigned int</code>.</td>
+<td><a href="02-numbers.html">02</a></td>
+</tr>
+<tr>
+<td>size_t / SIZE_MAX</td>
+<td>The unsigned type for object sizes and its maximum value. That maximum is not the amount of free memory.</td>
+<td><a href="02-numbers.html">02</a>, <a href="08-allocation.html">08</a></td>
+</tr>
+<tr>
+<td>intmax_t / uintmax_t / PRIdMAX</td>
+<td>Integer types that cover the ranges of the corresponding C17 integer types, and the format macro for printing <code>intmax_t</code>.</td>
+<td><a href="02-numbers.html">02</a></td>
+</tr>
+<tr>
+<td>alignment</td>
+<td>The restrictions on the addresses at which an object of a given type can start.</td>
+<td><a href="10-struct-layout.html">10</a></td>
+</tr>
+<tr>
+<td>padding</td>
+<td>Bits or bytes in a representation that are not part of its ordinary value fields.</td>
+<td><a href="02-numbers.html">02</a>, <a href="10-struct-layout.html">10</a></td>
+</tr>
+<tr>
+<td>endianness</td>
+<td>The order of bytes in a multibyte representation.</td>
+<td><a href="02-numbers.html">02</a>, <a href="04-objects-addresses.html">04</a></td>
+</tr>
+<tr>
+<td>two's complement</td>
+<td>A signed integer representation in which the most significant bit has negative weight.</td>
+<td><a href="02-numbers.html">02</a></td>
+</tr>
+<tr>
+<td>integer promotions</td>
+<td>The conversions of smaller integer types to <code>int</code> or <code>unsigned int</code> under the language rules.</td>
+<td><a href="02-numbers.html">02</a></td>
+</tr>
+<tr>
+<td>usual arithmetic conversions</td>
+<td>The rules for selecting a common arithmetic type for operands.</td>
+<td><a href="02-numbers.html">02</a></td>
+</tr>
+<tr>
+<td>overflow / wraparound</td>
+<td>Overflow occurs when the mathematical result is not representable. Unsigned arithmetic instead wraps modulo the size of its range.</td>
+<td><a href="02-numbers.html">02</a></td>
+</tr>
+<tr>
+<td>side effect</td>
+<td>A change in state, such as writing to an object or performing I/O.</td>
+<td><a href="03-expressions.html">03</a></td>
+</tr>
+<tr>
+<td>sequencing</td>
+<td>The ordering of computations and side effects.</td>
+<td><a href="03-expressions.html">03</a></td>
+</tr>
+<tr>
+<td>array</td>
+<td>A contiguous collection of elements of the same type, with bounds determined by its size.</td>
+<td><a href="06-arrays.html">06</a></td>
+</tr>
+<tr>
+<td>array decay</td>
+<td>Conversion of an array expression to a pointer to its first element in most contexts.</td>
+<td><a href="06-arrays.html">06</a></td>
+</tr>
+<tr>
+<td>one-past pointer</td>
+<td>A pointer to the boundary immediately after an array’s last element. Do not dereference it.</td>
+<td><a href="06-arrays.html">06</a></td>
+</tr>
+<tr>
+<td>pointer arithmetic</td>
+<td>Moving in units of the pointed-to type within the allowed bounds.</td>
+<td><a href="06-arrays.html">06</a></td>
+</tr>
+<tr>
+<td>scope</td>
+<td>The region of source code in which an identifier is visible.</td>
+<td><a href="07-lifetime.html">07</a></td>
+</tr>
+<tr>
+<td>storage duration</td>
+<td>The category of storage: automatic, static, thread, or allocated.</td>
+<td><a href="07-lifetime.html">07</a></td>
+</tr>
+<tr>
+<td>object lifetime</td>
+<td>The interval during execution when an object exists.</td>
+<td><a href="07-lifetime.html">07</a></td>
+</tr>
+<tr>
+<td>stack</td>
+<td>A common way to store call state, but not a physical structure required by ISO C.</td>
+<td><a href="07-lifetime.html">07</a></td>
+</tr>
+<tr>
+<td>stack frame</td>
+<td>The state of a particular function call in a conventional stack model and ABI.</td>
+<td><a href="07-lifetime.html">07</a></td>
+</tr>
+<tr>
+<td>heap</td>
+<td>A common name for the mechanism or storage area used for dynamic allocation.</td>
+<td><a href="07-lifetime.html">07</a>, <a href="08-allocation.html">08</a></td>
+</tr>
+<tr>
+<td>ownership</td>
+<td>An agreement about who is responsible for a resource’s lifetime and release.</td>
+<td><a href="08-allocation.html">08</a></td>
+</tr>
+<tr>
+<td>borrowed pointer</td>
+<td>Temporary access to an object without taking responsibility for its release.</td>
+<td><a href="08-allocation.html">08</a></td>
+</tr>
+<tr>
+<td>dangling pointer</td>
+<td>A pointer to an object whose lifetime has ended.</td>
+<td><a href="08-allocation.html">08</a></td>
+</tr>
+<tr>
+<td>memory leak</td>
+<td>An allocation that remains live but will never be freed.</td>
+<td><a href="08-allocation.html">08</a></td>
+</tr>
+<tr>
+<td>NUL terminator</td>
+<td>The zero character that terminates a C string, distinct from a null pointer.</td>
+<td><a href="09-strings.html">09</a></td>
+</tr>
+<tr>
+<td>capacity / length</td>
+<td>How much storage is available versus how many logical elements it holds. A C string also needs room for the terminating NUL.</td>
+<td><a href="09-strings.html">09</a>, <a href="18-project.html">18</a></td>
+</tr>
+<tr>
+<td>struct</td>
+<td>A composite type with named members laid out in declaration order.</td>
+<td><a href="10-struct-layout.html">10</a></td>
+</tr>
+<tr>
+<td>tagged union</td>
+<td>Storage shared by several variants, with a tag that identifies the variant in use.</td>
+<td><a href="10-struct-layout.html">10</a></td>
+</tr>
+<tr>
+<td>shallow copy</td>
+<td>A copy that copies pointer values without cloning the objects they point to.</td>
+<td><a href="10-struct-layout.html">10</a></td>
+</tr>
+<tr>
+<td>compound literal</td>
+<td>An unnamed object specified by <code>(Type){initializer}</code>.</td>
+<td><a href="10-struct-layout.html">10</a></td>
+</tr>
+<tr>
+<td>flexible array member</td>
+<td>A final struct member declared as an array without a bound, used to store a variable amount of data.</td>
+<td><a href="10-struct-layout.html">10</a></td>
+</tr>
+<tr>
+<td>declaration / definition</td>
+<td>A declaration introduces a name and type; a definition supplies the entity itself, such as a function body.</td>
+<td><a href="12-compilation-units.html">12</a></td>
+</tr>
+<tr>
+<td>preprocessor</td>
+<td>The part of translation that processes includes, macros, and conditional directives.</td>
+<td><a href="12-compilation-units.html">12</a></td>
+</tr>
+<tr>
+<td>compilation unit / translation unit</td>
+<td>A source unit processed separately after preprocessing.</td>
+<td><a href="12-compilation-units.html">12</a></td>
+</tr>
+<tr>
+<td>linkage</td>
+<td>The rules that determine whether declarations in different places denote the same entity.</td>
+<td><a href="13-linker-abi.html">13</a></td>
+</tr>
+<tr>
+<td>linker</td>
+<td>The tool that resolves symbols and combines object files and libraries.</td>
+<td><a href="13-linker-abi.html">13</a></td>
+</tr>
+<tr>
+<td>relocation</td>
+<td>Information or an operation used to adjust references when laying out code and data.</td>
+<td><a href="13-linker-abi.html">13</a></td>
+</tr>
+<tr>
+<td>ABI</td>
+<td>The binary conventions for calling functions, laying out data, and interoperating between compiled components.</td>
+<td><a href="13-linker-abi.html">13</a></td>
+</tr>
+<tr>
+<td>opaque type</td>
+<td>A type whose definition is hidden, used by callers through pointers and interface functions.</td>
+<td><a href="13-linker-abi.html">13</a></td>
+</tr>
+<tr>
+<td>undefined behavior</td>
+<td>Behavior for which the standard imposes no requirements.</td>
+<td><a href="14-undefined-behavior.html">14</a></td>
+</tr>
+<tr>
+<td>effective type</td>
+<td>The type that determines which accesses to a stored value C allows.</td>
+<td><a href="14-undefined-behavior.html">14</a></td>
+</tr>
+<tr>
+<td>aliasing</td>
+<td>Accessing the same storage through more than one expression or pointer.</td>
+<td><a href="14-undefined-behavior.html">14</a></td>
+</tr>
+<tr>
+<td>sanitizer</td>
+<td>Instrumentation that detects selected classes of errors at runtime.</td>
+<td><a href="15-debugging.html">15</a></td>
+</tr>
+<tr>
+<td>callback</td>
+<td>A function passed to another component for that component to call.</td>
+<td><a href="17-callbacks-qualifiers.html">17</a></td>
+</tr>
+<tr>
+<td>restrict</td>
+<td>A promise about how memory is accessed during a particular execution of a block.</td>
+<td><a href="17-callbacks-qualifiers.html">17</a></td>
+</tr>
+<tr>
+<td>volatile</td>
+<td>A qualifier for accesses with special semantics, not a substitute for inter-thread synchronization.</td>
+<td><a href="17-callbacks-qualifiers.html">17</a></td>
+</tr>
+<tr>
+<td>invariant</td>
+<td>A condition of valid state that the interface’s operations preserve.</td>
+<td><a href="18-project.html">18</a></td>
+</tr>
+<tr>
+<td>data race</td>
+<td>Conflicting accesses in different threads, at least one non-atomic, with neither happening before the other. In C this is undefined behavior.</td>
+<td><a href="19-threads-atomics.html">19</a></td>
+</tr>
+<tr>
+<td>happens-before</td>
+<td>An ordering relation used to reason about inter-thread access.</td>
+<td><a href="19-threads-atomics.html">19</a></td>
+</tr>
+<tr>
+<td>atomic operation</td>
+<td>An indivisible action governed by the rules of the atomic type and the selected memory order.</td>
+<td><a href="19-threads-atomics.html">19</a></td>
+</tr>
+<tr>
+<td>mutex</td>
+<td>A mutual-exclusion primitive for protecting critical sections.</td>
+<td><a href="19-threads-atomics.html">19</a></td>
+</tr>
+</tbody>
+</table></div>
+</section><footer class="footer"><a href="book-map.html">← Reading Map and Sources</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>
