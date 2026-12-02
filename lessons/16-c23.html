@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>16. Modern C and C23</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#why-the-main-track-uses-c17"><span>01</span>Why the main track uses C17</a></li><li><a href="#features-to-recognize-in-code"><span>02</span>Features to recognize in code</a></li><li><a href="#practice-check-a-few-features"><span>03</span>Practice: check a few features</a></li><li><a href="#generic-selection-and-moving-between-c-versions"><span>04</span>Generic selection and moving between C versions</a></li><li><a href="#check-the-destination-instead-of-guessing-a-wider-type"><span>05</span>Check the destination instead of guessing a wider type</a></li><li><a href="#exercises"><span>06</span>Exercises</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="16-modern-c-and-c23">16. Modern C and C23</h1>
+<p class="lede"><a href="15-debugging.html">Previous</a> · <a href="../README.html">Course</a> · <a href="17-callbacks-qualifiers.html">Next</a></p>
+</header><p>A source file that uses a C23 keyword and one that includes a C23 library header test different parts of your toolchain. Keep those tests separate before changing the course’s C17 baseline.</p>
+<section class="chapter" aria-labelledby="why-the-main-track-uses-c17"><h2 id="why-the-main-track-uses-c17">Why the main track uses C17</h2>
+<p>Modern C is also a way of working: make types and ownership clear, initialize objects, keep interfaces small, check errors, and use the standard library and diagnostics well. It’s not just a new <code>-std</code> option. C17 is enough to practice those habits. C23 makes some constructs clearer and adds new features.</p>
+<p>C23 is the edition published as ISO/IEC 9899:2024. The option <code>-std=c23</code> does not guarantee that every language and library feature is available. LLVM maintains a <a href="https://clang.llvm.org/c_status.html">C support table</a>. For Apple Clang and its SDK, check the feature by building a concrete example locally. The older option <code>-std=c2x</code> selects a draft mode; it is not proof of support for the final rules.</p>
+<p>When porting code, ask what a particular file needs, not just whether the compiler supports C23. A declaration using <code>nullptr</code> checks whether the compiler understands the keyword’s syntax and type. A call to <code>ckd_add</code> also needs <code>&lt;stdckdint.h&gt;</code>. Build a small example that uses the required feature with the same compiler and SDK as the project. A keyword working tells you nothing about the availability of a library header.</p>
+</section><section class="chapter" aria-labelledby="features-to-recognize-in-code"><h2 id="features-to-recognize-in-code">Features to recognize in code</h2>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Meaning and relation to earlier C</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>bool</code>, <code>true</code>, <code>false</code></td>
+<td>Keywords, no longer supplied only as macros from <code>&lt;stdbool.h&gt;</code>.</td>
+</tr>
+<tr>
+<td><code>nullptr</code></td>
+<td>Null pointer constant of its own type, distinct from an integer zero.</td>
+</tr>
+<tr>
+<td><code>static_assert</code>, <code>alignof</code>, <code>alignas</code></td>
+<td>Modern spellings of the corresponding constructs.</td>
+</tr>
+<tr>
+<td>Binary literals and digit separators</td>
+<td>For example, <code>0b1010'0001U</code>.</td>
+</tr>
+<tr>
+<td><code>typeof</code>, <code>typeof_unqual</code></td>
+<td>Obtain a type from an expression or type name, with different treatment of qualifiers.</td>
+</tr>
+<tr>
+<td>Type inference with <code>auto</code></td>
+<td>Infer an object’s type from its initializer; this is not Python-style dynamic typing.</td>
+</tr>
+<tr>
+<td><code>constexpr</code> objects</td>
+<td>Constant initialization and use in constant expressions; not C++ <code>constexpr</code> functions.</td>
+</tr>
+<tr>
+<td><code>_BitInt(N)</code></td>
+<td>Integer types with a specified bit width.</td>
+</tr>
+<tr>
+<td><code>[[nodiscard]]</code>, <code>[[maybe_unused]]</code>, <code>[[fallthrough]]</code></td>
+<td>Attributes that express intent and help diagnostics.</td>
+</tr>
+<tr>
+<td><code>&lt;stdckdint.h&gt;</code></td>
+<td>The macros <code>ckd_add</code>, <code>ckd_sub</code>, and <code>ckd_mul</code> for checked integer arithmetic.</td>
+</tr>
+<tr>
+<td><code>&lt;stdbit.h&gt;</code></td>
+<td>Standard bit operations; check library support separately.</td>
+</tr>
+<tr>
+<td><code>#embed</code></td>
+<td>Include binary resources through the preprocessor.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Two changes matter for earlier lessons. Two’s complement is required, but signed overflow is still undefined behavior. The call <code>realloc(p, 0)</code> also has undefined behavior. An empty parameter list now declares a function with no parameters. None of these changes adds automatic bounds checks or garbage collection.</p>
+</section><section class="chapter" aria-labelledby="practice-check-a-few-features"><h2 id="practice-check-a-few-features">Practice: check a few features</h2>
+<p>The example <a href="../src/16_c23.c">16_c23.c</a> uses <code>bool</code>, <code>nullptr</code>, <code>static_assert</code>, a binary literal, a digit separator, and <code>typeof</code>. It deliberately does not require every feature in the table. The separate example <a href="../src/16_checked.c">16_checked.c</a> needs <code>&lt;stdckdint.h&gt;</code>.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make c23
+./build/c23/16_c23
+./build/c23/16_checked
+</code></pre>
+<p>The first example prints <code>enabled=1 null=1 mask=161</code>. The second prints <code>overflow detected</code> and then <code>product=42</code>. When <code>ckd_add</code> returns <code>true</code>, the mathematical result does not fit in the output object’s type. That signals overflow, not success. On overflow, the example does not use the written value as the correct mathematical result.</p>
+<p>Compare <code>ckd_add(&amp;result, INT_MAX, 1)</code> with <code>ckd_add(&amp;wider, INT_MAX, 1)</code>, where <code>result</code> is an <code>int</code> and <code>wider</code> is a <code>long</code>. The first call reports overflow; the second succeeds only when <code>LONG_MAX &gt; INT_MAX</code>. The output object’s type is part of <strong>the operation’s contract</strong>. This differs from <code>long wider = INT_MAX + 1;</code>, in which the addition happens as <code>int</code> and the assignment comes too late. To keep an output field unchanged on failure, use a temporary of the correct type and copy it only on success. The checked operation does not promise to preserve the old value.</p>
+<p>If the build fails, try the two examples separately:</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make STD=c23 BUILD=build/c23 build/c23/16_c23
+make STD=c23 BUILD=build/c23 build/c23/16_checked
+</code></pre>
+<p>A missing <code>&lt;stdckdint.h&gt;</code> is a different problem from unrecognized keywords. The main <code>make check</code> does not depend on these build targets. The examples were checked with Apple Clang 21; that does not guarantee they work with another compiler or SDK.</p>
+</section><section class="chapter" aria-labelledby="generic-selection-and-moving-between-c-versions"><h2 id="generic-selection-and-moving-between-c-versions">Generic selection and moving between C versions</h2>
+<p><strong>Generic selection</strong> with <code>_Generic</code> has been available since C11. It selects an expression at compile time based on the controlling expression’s type, not a runtime tag. This is useful for small macros that work with multiple types. An ordinary function is simpler when you only need one type. Variadic functions, generic selection, and callbacks are different mechanisms, though all can contribute to a generic interface.</p>
+<p>The keyword <code>auto</code> does not let a variable hold a different type later. Inference also accounts for array-to-pointer conversion, so the type inferred from a string literal can be a pointer. Do not substitute ordinary <code>const</code> for <code>constexpr</code>: a <code>const</code> object in C17 generally cannot be used where an integer constant expression is required.</p>
+</section><section class="chapter" aria-labelledby="check-the-destination-instead-of-guessing-a-wider-type"><h2 id="check-the-destination-instead-of-guessing-a-wider-type">Check the destination instead of guessing a wider type</h2>
+<p>Compare the C17 guard in <a href="02-numbers.html">lesson 02</a> with <code>ckd_add(&amp;result, INT_MAX, 1)</code> in <a href="../src/16_checked.c">the C23 demo</a>. The C17 code computes a safe threshold, then adds only if the result fits. The C23 macro does the checked operation and returns true because the mathematical result cannot be represented in the destination’s <code>int</code> type. In both versions, the caller should consume the result only on the success path; the C23 macro can write to the destination even when reporting overflow.</p>
+<p>Separate that library probe from the language probe. Build <code>make STD=c23 BUILD=build/c23 build/c23/16_c23</code> first, then try <code>build/c23/16_checked</code> with the same Make variables. A compiler that accepts the language features in the first program can still be paired with an SDK that does not provide <code>&lt;stdckdint.h&gt;</code>.</p>
+<p><strong>Try it:</strong> Why are the boolean results of the C17 <code>add_int</code> and C23 <code>ckd_add</code> not interchangeable? If an interface promises to leave an output untouched on failure, where should the macro write?</p>
+<details>
+<summary>Check your reasoning</summary>
+<p><code>add_int</code> returns true on success; <code>ckd_add</code> returns true on overflow. Use a temporary of the same type as the final destination, then assign it to the caller’s output only when the macro returns false.</p>
+</details>
+</section><section class="chapter" aria-labelledby="exercises"><h2 id="exercises">Exercises</h2>
+<ol>
+<li>Compare the manual overflow check from lesson 02 with <code>ckd_add</code>. Where is the result, and which return value means failure?</li>
+<li>Create <code>src/exercises/c23_features.c</code> and check additional features one at a time. Record the compiler name and version.</li>
+<li>Explain why upgrading the compiler may not be enough if the standard library is old.</li>
+</ol>
+<details>
+<summary>Self-check</summary>
+<p>The compiler recognizes syntax; the headers and library provide function declarations and implementations. With <code>add_int</code>, <code>true</code> means success. With <code>ckd_add</code>, <code>true</code> means overflow. A mechanical replacement can invert the condition.</p>
+</details>
+<p><strong>Further reading:</strong> Effective C, the appendix and C23 sections in chapters 2–9; Modern C, §§5.6.5, 5.7.7, 8.2, 18.2–18.3, and appendices B–C. For precise wording, see the <a href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf">WG14 N3096 working draft of C23</a>. It is not the final published ISO standard.</p>
+</section><footer class="footer"><a href="15-debugging.html">← 15. Debuggers, Sanitizers, and Tests</a><a href="17-callbacks-qualifiers.html">Next: 17. Callbacks, Qualifiers, and Performance</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

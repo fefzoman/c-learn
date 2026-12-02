@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>20. Numerical Functions, Time, and the Process Environment</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#time-and-process-settings"><span>01</span>Time and process settings</a></li><li><a href="#computation-and-rounding"><span>02</span>Computation and rounding</a></li><li><a href="#choose-the-clock-by-the-question-it-answers"><span>03</span>Choose the clock by the question it answers</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="20-numerical-functions-time-and-the-process-environment">20. Numerical Functions, Time, and the Process Environment</h1>
+<p class="lede"><a href="19-threads-atomics.html">Previous</a> · <a href="../README.html">Course</a> · <a href="21-stream-formats.html">Next</a></p>
+</header><p>The utility from <a href="18-project.html">lesson 18</a> could report its start time and read a setting from the environment without changing its numeric parser. Reporting a date, timing an operation, and setting a rounding mode are three different contracts.</p>
+<section class="chapter" aria-labelledby="time-and-process-settings"><h2 id="time-and-process-settings">Time and process settings</h2>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Interface</th>
+<th>What to check</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Calendar timestamp</td>
+<td><code>time(NULL)</code>, <code>gmtime</code>, <code>strftime</code></td>
+<td>The function <code>time</code> can return <code>(time_t)-1</code>, <code>gmtime</code> can return NULL, and <code>strftime</code> can return 0. A later conversion can overwrite the result of <code>gmtime</code>.</td>
+</tr>
+<tr>
+<td>Calendar timestamp with fractional seconds</td>
+<td><code>timespec_get(&amp;ts, TIME_UTC)</code> (ISO C11)</td>
+<td>Success returns <code>TIME_UTC</code>. This clock is not monotonic.</td>
+</tr>
+<tr>
+<td>Elapsed time</td>
+<td><code>clock_gettime(CLOCK_MONOTONIC, &amp;ts)</code> (POSIX)</td>
+<td>Check both measurements and use both <code>tv_sec</code> and <code>tv_nsec</code>. Calendar time can jump.</td>
+</tr>
+<tr>
+<td>CPU time consumed</td>
+<td><code>clock()</code> and <code>CLOCKS_PER_SEC</code></td>
+<td>Check for <code>(clock_t)-1</code>. CPU time is not the same as time spent waiting.</td>
+</tr>
+</tbody>
+</table></div>
+<p>The function <code>localtime</code> uses the local time zone. Use <code>gmtime</code> for a UTC report. To find the difference between two <code>time_t</code> values in seconds, use <code>difftime</code> rather than assuming how <code>time_t</code> is represented.</p>
+<p>The call <code>getenv(&quot;REPORT_LABEL&quot;)</code> returns NULL if the variable is absent. An empty string is a distinct value. The library owns the string: don’t modify it or pass it to <code>free</code>. If you need the value after the environment changes, copy it. Parse numbers from the environment as strictly as you parse <a href="11-io-errors.html">program arguments</a>. Never use an environment value as the format string.</p>
+<p>A return from <code>main</code> or a call to <code>exit</code> runs handlers registered successfully with <code>atexit</code> in reverse order, then the library flushes open streams. If a write failure must affect the exit status, check it explicitly before termination. The function <code>quick_exit</code> runs only <code>at_quick_exit</code> handlers and does not promise ordinary stream cleanup; <code>_Exit</code> runs neither set of handlers. The function <code>abort</code> terminates abnormally; it is not a cleanup path.</p>
+</section><section class="chapter" aria-labelledby="computation-and-rounding"><h2 id="computation-and-rounding">Computation and rounding</h2>
+<p>The function <code>hypot(x, y)</code> computes vector length without the unnecessary intermediate overflow or underflow that can occur with <code>sqrt(x*x + y*y)</code>. The function <code>fma(a, b, c)</code> computes a product and sum with one rounding. Check domain and range errors according to the function contract and <code>math_errhandling</code>. An implementation can signal errors through <code>errno</code>, floating-point exceptions, or both. The functions <code>sqrtf</code>, <code>sqrt</code>, and <code>sqrtl</code> operate on different types. The header <code>&lt;tgmath.h&gt;</code> selects based on argument types.</p>
+<p>The type <code>double complex</code> from <code>&lt;complex.h&gt;</code> stores real and imaginary parts. The macro <code>I</code> represents the imaginary unit. For instance, <code>(3 + 4*I) * (3 - 4*I)</code> gives 25, and <code>cabs</code> computes the magnitude. Not all C17 implementations support complex arithmetic; check it separately from real arithmetic.</p>
+<p>The function <code>round</code> rounds halfway cases away from zero regardless of the current rounding mode; <code>nearbyint</code> obeys the current mode. Before changing it with <code>fesetround</code>, get the old mode with <code>fegetround</code> and restore it afterward. Check the results of these calls. If your code relies on a dynamic mode, check that the compiler supports <code>#pragma STDC FENV_ACCESS ON</code>, and avoid optimization options that assume a fixed mode.</p>
+<h3 id="why-the-formula-and-the-library-function-can-disagree">Why the formula and the library function can disagree</h3>
+<p>On a typical platform with binary IEEE 754 <code>double</code>, <code>1e200</code> is finite but its square is not. In <code>sqrt(x*x + y*y)</code> with <code>x = y = 1e200</code>, the overflow happens <strong>before</strong> the call to <code>sqrt</code>, even though a length near <code>1.4e200</code> fits. The function <code>hypot(x, y)</code> is designed for this situation. One stable approach divides the components by the largest absolute component, computes the length at the new scale, and scales the result back. The library function also handles special values and boundary cases, so use it instead of copying only that formula.</p>
+<h3 id="practice">Practice</h3>
+<p>Save the example as <code>src/exercises/runtime.c</code> and build with <code>cc -std=c17 src/exercises/runtime.c -lm -o build/runtime</code>. The regular <code>make</code> creates the <code>build</code> directory. This example needs an implementation with complex arithmetic, the <code>FE_DOWNWARD</code> mode, and support for the pragma.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-c">#include &lt;assert.h&gt;
+#include &lt;complex.h&gt;
+#include &lt;fenv.h&gt;
+#include &lt;math.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;time.h&gt;
+
+#pragma STDC FENV_ACCESS ON
+
+static void done(void)
+{
+    puts(&quot;done&quot;);
+}
+
+int main(void)
+{
+    if (atexit(done) != 0) {
+        return EXIT_FAILURE;
+    }
+
+    time_t now = time(NULL);
+    if (now == (time_t)-1) {
+        return EXIT_FAILURE;
+    }
+    const struct tm *utc = gmtime(&amp;now);
+    char stamp[32];
+    if (utc == NULL ||
+        strftime(stamp, sizeof stamp, &quot;%Y-%m-%dT%H:%M:%SZ&quot;, utc) == 0) {
+        return EXIT_FAILURE;
+    }
+    const char *label = getenv(&quot;REPORT_LABEL&quot;);
+    printf(&quot;%s %s\n&quot;, stamp, label == NULL ? &quot;(unset)&quot; : label);
+
+    assert(hypot(3.0, 4.0) == 5.0);
+    assert(cabs(3.0 + 4.0 * I) == 5.0);
+    int previous = fegetround();
+    if (previous &lt; 0 || fesetround(FE_DOWNWARD) != 0) {
+        return EXIT_FAILURE;
+    }
+    double rounded = nearbyint(1.75);
+    if (fesetround(previous) != 0) {
+        return EXIT_FAILURE;
+    }
+    printf(&quot;nearbyint=%g round=%g\n&quot;, rounded, round(1.75));
+    return rounded == 1.0 &amp;&amp; round(1.75) == 2.0 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+</code></pre>
+<p>Run the example with <code>REPORT_LABEL</code> unset, set to an empty string, and set to a nonempty value. Only the first case prints <code>(unset)</code>. After <code>nearbyint=1 round=2</code>, expect <code>done</code>. To measure duration, use the approach in <a href="25-engineering.html">lesson 25</a>, not the difference between the printed UTC timestamps.</p>
+<p><strong>Further reading:</strong> Modern C, §§5.3.1, 8.3, 8.6–8.8; Effective C, chapter 3, <em>Floating-Point Representation</em>, and the appendix, <em>IEEE Floating-Point Support</em>.</p>
+</section><section class="chapter" aria-labelledby="choose-the-clock-by-the-question-it-answers"><h2 id="choose-the-clock-by-the-question-it-answers">Choose the clock by the question it answers</h2>
+<p>Suppose the number utility spends two seconds waiting for input and then a fraction of a second sorting. A calendar timestamp tells you when the run began, not how long it took. Process CPU time largely omits the waiting. A monotonic clock can measure the elapsed time including the wait; put the two measurements around the sort alone if that is what you want to compare.</p>
+<p>For a worked elapsed-time calculation, suppose the start is 8 seconds plus 900,000,000 nanoseconds and the end is 9 seconds plus 100,000,000 nanoseconds. The seconds fields differ by one, but the fractional fields contribute −800,000,000 nanoseconds, for 0.2 seconds in total. When a result uses separate seconds and nanoseconds, borrow one second to make the fractional difference nonnegative. Do not subtract the fractional fields into an unsigned value and hope it wraps to the right answer.</p>
+<p><strong>Try it:</strong> You add a calendar timestamp to the output and later want to benchmark two versions of the program. Why not subtract the timestamps already in the log?</p>
+<details>
+<summary>Check your reasoning</summary>
+<p>A wall clock can be adjusted between samples, and a report may round off fractional seconds. Sample a monotonic clock around the measured operation instead, and keep the calendar timestamp for the human-readable report.</p>
+</details>
+</section><footer class="footer"><a href="19-threads-atomics.html">← 19. Threads, Atomic Operations, and Memory Consistency</a><a href="21-stream-formats.html">Next: 21. Stream Formats: Text, Character Conversion, and Binary Data</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

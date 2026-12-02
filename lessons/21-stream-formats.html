@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>21. Stream Formats: Text, Character Conversion, and Binary Data</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#formatted-input-and-stream-orientation"><span>01</span>Formatted input and stream orientation</a></li><li><a href="#when-a-multibyte-character-spans-two-chunks"><span>02</span>When a multibyte character spans two chunks</a></li><li><a href="#keep-the-state-of-a-split-character"><span>03</span>Keep the state of a split character</a></li><li><a href="#a-binary-field-with-fixed-byte-order"><span>04</span>A binary field with fixed byte order</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="21-stream-formats-text-character-conversion-and-binary-data">21. Stream Formats: Text, Character Conversion, and Binary Data</h1>
+<p class="lede"><a href="20-runtime-numerics.html">Previous</a> · <a href="../README.html">Course</a> · <a href="22-generic-interfaces.html">Next</a></p>
+</header><p><a href="11-io-errors.html">Lesson 11</a> covers who owns a stream. Here you also need to decide what counts as a record. A line of text, a multibyte character, and a four-byte field each need a different reading strategy.</p>
+<section class="chapter" aria-labelledby="formatted-input-and-stream-orientation"><h2 id="formatted-input-and-stream-orientation">Formatted input and stream orientation</h2>
+<p>The call <code>fscanf(fp, &quot;%15s&quot;, word)</code> is suitable for one token stored in <code>char word[16]</code>. The width limits the characters read, and NUL needs one more slot. A return of <code>1</code> means one assignment, <code>0</code> means a matching failure, and <code>EOF</code> means input failure, including end of file, before the first conversion. With several conversions, check for exactly the assignment count you expect. A width limit does not check that the whole token fit: the remainder stays in the stream. Don’t use the numeric conversion <code>%d</code> where untrusted input could be out of range; an unrepresentable result does not produce a reliable error status. To accept or reject a record as a whole, use <code>fgets</code> and explicit parsing as in lesson 11.</p>
+<p>Text or binary mode is chosen when you open a stream. Orientation is a separate property: it determines whether you can use byte or wide-character I/O. A newly opened stream has no orientation. The first applicable call, such as <code>fgets</code> or <code>fgetws</code>, sets it; you can also set it first with <code>fwide</code> from <code>&lt;wchar.h&gt;</code>. A negative result means byte-oriented, a positive result means wide-oriented, and zero means unoriented. Don’t mix byte and wide-character operations on one stream.</p>
+<p>Save the example as <code>src/exercises/token.c</code> and build it with <code>cc -std=c17 src/exercises/token.c -o build/token</code>. Try <code>alpha beta</code>, empty input, and a token longer than 15 characters. The example reads <strong>a token prefix</strong>, not a complete record. For the long token it prints the first 15 characters.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-c">#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;wchar.h&gt;
+
+int main(void)
+{
+    char word[16];
+    if (fwide(stdin, -1) &gt;= 0) {
+        return EXIT_FAILURE;
+    }
+    int n = fscanf(stdin, &quot;%15s&quot;, word);
+    if (n == EOF) {
+        return ferror(stdin) ? EXIT_FAILURE : EXIT_SUCCESS;
+    }
+    return n == 1 &amp;&amp; puts(word) != EOF ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+</code></pre>
+</section><section class="chapter" aria-labelledby="when-a-multibyte-character-spans-two-chunks"><h2 id="when-a-multibyte-character-spans-two-chunks">When a multibyte character spans two chunks</h2>
+<p>The function <code>mbrtowc</code> interprets input under the current <code>LC_CTYPE</code>, which is not necessarily UTF-8. Select the locale before converting: <code>setlocale(LC_CTYPE, &quot;&quot;)</code> uses environment settings, and you must check for NULL. Do not change the locale mid-decode. A format that must always be UTF-8 needs a UTF-8 decoder or a confirmed UTF-8 locale. Keep a separate <code>mbstate_t</code> for each data stream. After <code>(size_t)-2</code>, supply only new bytes. After <code>(size_t)-1</code>, reject the input and do not continue with the old state. If the input ends before a character is complete, that is an error, not a valid end of text.</p>
+<p>Save the example as <code>src/exercises/decode.c</code>, build with <code>cc -std=c17 src/exercises/decode.c -o build/decode</code>, and run with an installed UTF-8 locale. The command <code>locale -a</code> lists the available names.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-c">#include &lt;locale.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;wchar.h&gt;
+
+int main(void)
+{
+    if (setlocale(LC_CTYPE, &quot;&quot;) == NULL) {
+        return EXIT_FAILURE;
+    }
+
+    mbstate_t state = {0};
+    wchar_t ch;
+    if (mbrtowc(&amp;ch, &quot;\xD0&quot;, 1, &amp;state) != (size_t)-2 ||
+        mbrtowc(&amp;ch, &quot;\xAF&quot;, 1, &amp;state) != 1 || ch != L'Я' ||
+        !mbsinit(&amp;state)) {
+        return EXIT_FAILURE;
+    }
+    return EXIT_SUCCESS;
+}
+</code></pre>
+<p>The Cyrillic character “Я” arrived in two chunks. Replace the second byte with ASCII <code>A</code>: that produces an invalid UTF-8 sequence. In a general decoding loop, a positive result gives the number of bytes consumed from the current chunk. Zero means the function decoded NUL, whose encoding is one byte.</p>
+<p>If the first chunk ends in <code>D0</code>, the decoder has saved it without producing a character. The next call should receive only <code>AF</code>. If you feed <code>D0 AF</code> again, the decoder sees <code>D0</code> where it expects a continuation byte. If the stream ends immediately after <code>D0</code>, the bytes were successfully read, but the text is still incomplete. End of input and completion of the current character are separate results.</p>
+</section><section class="chapter" aria-labelledby="keep-the-state-of-a-split-character"><h2 id="keep-the-state-of-a-split-character">Keep the state of a split character</h2>
+<p>Take the UTF-8 bytes <code>E2 82 AC</code> for the euro sign. Suppose one read ends with <code>E2 82</code>, and the next starts with <code>AC</code>. In a UTF-8 locale, a restartable conversion given those first two bytes and a fresh conversion state reports an incomplete character. Preserve that state; pass only the new <code>AC</code> byte on the next call. It finishes the character and reports one byte consumed <em>from the second chunk</em>, not three bytes.</p>
+<p>If the stream ends just after <code>E2 82</code>, that incomplete state is now a truncated character rather than a request to wait for more bytes. If the next byte is an ASCII letter instead of a valid continuation, the decoder reports an invalid sequence. The read boundary by itself is neither EOF nor a character error. The same distinction appears in the following binary example when a read ends partway through a field.</p>
+<p><strong>Try it:</strong> The second chunk contains <code>AC 41</code>. After completing the euro sign, what must the caller do with <code>41</code>?</p>
+<details>
+<summary>Check your reasoning</summary>
+<p>Continue decoding at the unconsumed byte. In UTF-8, <code>41</code> represents <code>A</code>; counting the first chunk’s bytes again would skip or misread it.</p>
+</details>
+</section><section class="chapter" aria-labelledby="a-binary-field-with-fixed-byte-order"><h2 id="a-binary-field-with-fixed-byte-order">A binary field with fixed byte order</h2>
+<p>The <a href="../src/21_binary.c">example</a> writes a <code>uint32_t</code> as four octets, most significant first. The format assigns a meaning to each byte, so it does not depend on host byte order. Convert to <code>uint32_t</code> <strong>before</strong> shifting to give the result enough range. The example checks its assumption of eight bits per byte. Use <code>&quot;rb&quot;</code> or <code>&quot;wb&quot;</code> for a named file; the example uses a temporary binary stream rather than overwriting a user’s files.</p>
+<p>Notice <code>fread(buf, 1, sizeof buf, fp)</code>. It returns the number of <strong>bytes</strong> read instead of the number of complete four-byte elements. This distinguishes end of input on a record boundary from a truncated record. A stream error takes priority over EOF. The function changes the output number only after a complete read.</p>
+<p>Suppose two bytes remain after the last complete field. A read for one four-byte element returns 0: no complete element was read. It also returns 0 when no bytes remain. Reading one-byte elements instead gives 2 and 0, so the parser can distinguish a damaged record from normal end of input.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make build/21_binary
+./build/21_binary
+</code></pre>
+<p>The program checks the exact output bytes, reads the stored value back, verifies EOF at a record boundary, and rejects a truncated field. Try changing the byte order in the writer. The byte check should catch the bug even if a matching bug in the decoder would hide it in a round-trip test.</p>
+<p><strong>Further reading:</strong> Modern C, §§14.2–14.6; Effective C, chapters 7–8, <em>Character Conversion</em>, <em>Stream Orientation</em>, <em>Reading Formatted Text Streams</em>, and <em>Reading from and Writing to Binary Streams</em>.</p>
+</section><footer class="footer"><a href="20-runtime-numerics.html">← 20. Numerical Functions, Time, and the Process Environment</a><a href="22-generic-interfaces.html">Next: 22. Variadic Interfaces and Type Selection</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

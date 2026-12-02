@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>18. Project: A Number Utility with a Dynamic Array</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#the-task-and-interface"><span>01</span>The task and interface</a></li><li><a href="#modules-and-contracts"><span>02</span>Modules and contracts</a></li><li><a href="#dynamic-array-invariants"><span>03</span>Dynamic array invariants</a></li><li><a href="#checks-and-their-limits"><span>04</span>Checks and their limits</a></li><li><a href="#design-the-file-input-extension-on-paper-first"><span>05</span>Design the file-input extension on paper first</a></li><li><a href="#extend-the-project"><span>06</span>Extend the project</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="18-project-a-number-utility-with-a-dynamic-array">18. Project: A Number Utility with a Dynamic Array</h1>
+<p class="lede"><a href="17-callbacks-qualifiers.html">Previous</a> · <a href="../README.html">Course</a> · <a href="19-threads-atomics.html">Next</a></p>
+</header><p>This project turns arguments into a sorted list of integers. The sorting call is short; the real work is making sure each step receives valid data and that a failure never leaves a resource without an owner.</p>
+<section class="chapter" aria-labelledby="the-task-and-interface"><h2 id="the-task-and-interface">The task and interface</h2>
+<p>The command-line utility takes decimal integers, sorts them, and prints the count, minimum, maximum, and sorted sequence. It needs at least one argument. On invalid input or a resource failure, the program returns a failure status and frees its memory. An argument can contain surrounding whitespace but not trailing junk. This version reads from <code>argv</code>; adding file input is the final exercise.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make build/18_numbers
+./build/18_numbers 3 -2 3 10 0
+</code></pre>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-text">count=5 min=-2 max=10
+-2 0 3 3 10
+</code></pre>
+<p><code>argv</code> is an array of pointers to strings supplied by the environment. The program borrows the strings; it must not free them as if it had allocated them. <code>argc</code> includes the first element, which usually names the program, so the input starts at index 1.</p>
+</section><section class="chapter" aria-labelledby="modules-and-contracts"><h2 id="modules-and-contracts">Modules and contracts</h2>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../src/project/parse.h">parse.h</a>, <a href="../src/project/parse.c">parse.c</a></td>
+<td>Checked conversion to <code>int</code>. A failure leaves the output parameter unchanged.</td>
+</tr>
+<tr>
+<td><a href="../src/project/intvec.h">intvec.h</a>, <a href="../src/project/intvec.c">intvec.c</a></td>
+<td>Own, grow, and free the dynamic array.</td>
+</tr>
+<tr>
+<td><a href="../src/project/main.c">main.c</a></td>
+<td>Handle arguments, coordinate the operations, report errors, sort, print, and clean up.</td>
+</tr>
+<tr>
+<td><a href="../src/project/test_project.c">test_project.c</a></td>
+<td>Test parsing boundaries and verify that growth preserves the data.</td>
+</tr>
+</tbody>
+</table></div>
+<figure class="lesson-diagram" aria-labelledby="diagram-caption"><ol class="diagram-flow"><li><div class="diagram-card">argv: borrowed strings</div></li><li><div class="diagram-card">parse_int</div></li></ol><div class="diagram-grid"><div class="diagram-card"><strong>Valid int</strong><ol class="diagram-flow"><li><div class="diagram-card">intvec_push</div></li></ol><p>intvec_push manages data: owned heap allocation.</p><ol class="diagram-flow"><li><div class="diagram-card">qsort and output</div></li></ol></div><div class="diagram-card"><strong>Error</strong><p>From parse_int or intvec_push, go directly to cleanup.</p></div></div><p class="diagram-arrow"><span aria-hidden="true">↓</span> after output or on error</p><ol class="diagram-flow"><li><div class="diagram-card">Clean up resources</div></li><li><div class="diagram-card">intvec_destroy: free and reset to empty</div></li></ol><figcaption id="diagram-caption">Data ownership and cleanup in the project</figcaption></figure>
+</section><section class="chapter" aria-labelledby="dynamic-array-invariants"><h2 id="dynamic-array-invariants">Dynamic array invariants</h2>
+<p><code>IntVec</code> has members <code>data</code>, <code>len</code>, and <code>cap</code>. All of these conditions must hold at once:</p>
+<ul>
+<li><code>len &lt;= cap</code>, and the elements in <code>[0, len)</code> are initialized.</li>
+<li><code>cap == 0</code> if and only if <code>data == NULL</code>.</li>
+<li>A live allocation holds <code>cap</code> elements. Its size calculation did not overflow.</li>
+<li>One owner is responsible for freeing the allocation. The contract forbids shallow copies of the owning struct.</li>
+<li>Callers don’t retain element pointers across operations that can grow the array.</li>
+</ul>
+<p>When <code>len == cap</code>, the capacity approximately doubles, subject to range checks. Geometric growth gives amortized O(1) append cost in the usual copying cost model, even though a particular append can cost O(n). That is an average over a long sequence, not a latency guarantee for each call. The code checks both the capacity doubling and the multiplication by the element size before performing them. It stores the result of <code>realloc</code> in a temporary pointer and updates the struct only on success. A failure therefore leaves the old state intact.</p>
+<p><code>intvec_destroy</code> calls <code>free</code>, then restores the empty state by assigning <code>(IntVec){0}</code>. This interface allows a repeated destroy. It does not make previously borrowed pointers safe or fix copies of the owning struct.</p>
+<p>The interface requires a non-null pointer to a correctly initialized array. This <strong>precondition</strong> is written in the header. Not every function has to accept arbitrarily corrupted state. Similarly, <code>parse_int</code> requires a valid NUL-terminated string and a pointer to the output object.</p>
+<h3 id="trace-an-append-and-a-failed-parse">Trace an append and a failed parse</h3>
+<p>On a typical platform, the first successful <code>intvec_push</code> allocates space for four elements and stores one: <code>len = 1</code>, <code>cap = 4</code>. The next three appends do not allocate. On the fifth, <code>len == cap</code>, so the function first asks for space for eight elements. On success it retains the first four, stores the fifth in <code>data[4]</code>, and only then sets the length to 5. If the allocator fails, the function returns an error with the old <code>data</code>, <code>len = 4</code>, and <code>cap = 4</code>. The caller can destroy the array the same way it would after success.</p>
+<p>For arguments <code>3 -2 bad</code>, failure occurs earlier, in <code>parse_int</code>. The program neither sorts nor prints the values; <code>cleanup</code> frees the array and keeps the failure status. An output error after sorting, on the other hand, can happen <strong>after</strong> part of the result has been written. Freeing memory and returning a failure status do not undo that output. Don’t promise all-or-nothing output unless the interface implements it.</p>
+</section><section class="chapter" aria-labelledby="checks-and-their-limits"><h2 id="checks-and-their-limits">Checks and their limits</h2>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make check
+make check-sanitize
+</code></pre>
+<p>The C unit tests cover empty, invalid, and out-of-range input, <code>INT_MIN</code> and <code>INT_MAX</code>, preserving the output parameter on failure, a thousand appends across several growth boundaries, verifying each element, repeated destruction, and reuse. The command-line checks are intended to cover sorting, duplicates, negative values, and invalid arguments. The invalid-argument case enters the cleanup path, but checking the exit status alone does not detect memory leaks. If the Python runner is missing, the C tests can still be built and run directly.</p>
+<p>The current tests do not force allocation failures. You can inspect those paths in the code, but that is not the same as testing them. The checks also do not cover real I/O errors or every platform ABI. An allocator wrapper that can deliberately fail would let you test whether the previous array really survives.</p>
+</section><section class="chapter" aria-labelledby="design-the-file-input-extension-on-paper-first"><h2 id="design-the-file-input-extension-on-paper-first">Design the file-input extension on paper first</h2>
+<p>Use the division of responsibilities in <code>main.c</code>, <code>parse.c</code>, and <code>intvec.c</code> before opening a file. The stream reader is responsible for finding one complete record, <code>parse_int</code> decides whether that record is a decimal <code>int</code>, and <code>intvec_push</code> keeps the sequence invariant. Don’t change the parser to ask the file whether more text follows. It should still work for <code>argv</code> and keep its output unchanged on failure.</p>
+<p>Write a decision table for a successful line, clean EOF, an overlong line, and a stream error. Once the full line is available, validate it before appending. Define how the reader handles a final line with no newline. If you choose a fixed limit, distinguish a full buffer containing exactly the allowed number of bytes from the prefix of a longer line. If the input can contain an embedded NUL, reject it before handing it to a parser that treats NUL as end of text.</p>
+<p>Test the sequence “valid line, then invalid line” before implementing success output: require nonzero exit status and no sorted output, just as for invalid arguments. The vector still owns the accepted prefix on that path; the caller needs to destroy it and close the stream it opened. This is an instance of the cleanup reasoning in <em>Modern C</em> §15.6.</p>
+<p><strong>Try it:</strong> The reader sees a valid final line but the input stream reports an error before the line is known to be complete. Should the parser or reader decide whether to accept those bytes?</p>
+<details>
+<summary>Check your reasoning</summary>
+<p>The reader must report the error and not present a partial line as a complete record. A valid prefix is not evidence of a successful read. The caller closes the stream and destroys the vector.</p>
+</details>
+</section><section class="chapter" aria-labelledby="extend-the-project"><h2 id="extend-the-project">Extend the project</h2>
+<ol>
+<li>Add <code>intvec_reserve</code> and test that increasing capacity preserves the values. Do not change <code>len</code> in this function.</li>
+<li>Read one integer per line from a file. Choose either a documented line length limit or a dynamic buffer. Distinguish EOF, a read error, an overlong line, and an invalid number. Close the stream on every path.</li>
+<li>Add an overflow-checked sum. Test both the upper and lower bounds. Do not evaluate the signed sum before checking the range.</li>
+<li>To practice the API and ABI aspects, hide the array behind an opaque type. Compare explicit initialization with a pair of create and destroy functions.</li>
+</ol>
+<details>
+<summary>Self-check</summary>
+<p>You should be able to explain each <code>sizeof</code>, every pointer’s lifetime, who owns each allocation, the preconditions, and every error path. Check the expected output and exit status of new cases, keep the existing checks passing, and run with sanitizers. For file input, test an empty file, a final line without a newline, an invalid line after several valid lines, and an overlong line.</p>
+</details>
+<p><strong>Further reading:</strong> Effective C, chapters 6, 8, 10–11; Modern C, §§10.1, 13.1.1–13.1.2, 14.1, 15.6, 16.4. The project implementation was written for this course.</p>
+</section><footer class="footer"><a href="17-callbacks-qualifiers.html">← 17. Callbacks, Qualifiers, and Performance</a><a href="19-threads-atomics.html">Next: 19. Threads, Atomic Operations, and Memory Consistency</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

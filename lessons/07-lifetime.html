@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>07. Scope, Lifetime, the Stack, and the Heap</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#three-different-questions"><span>01</span>Three Different Questions</a></li><li><a href="#stack-and-heap--implementation-model"><span>02</span>Stack and Heap – Implementation Model</a></li><li><a href="#track-three-calls-not-one-local-variable"><span>03</span>Track three calls, not one local variable</a></li><li><a href="#practice"><span>04</span>Practice</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="07-scope-lifetime-the-stack-and-the-heap">07. Scope, Lifetime, the Stack, and the Heap</h1>
+<p class="lede"><a href="06-arrays.html">Previous</a> · <a href="../README.html">Course</a> · <a href="08-allocation.html">Next</a></p>
+</header><p>A name can go out of scope while its object lives on. An address can remain stored somewhere after its target has ceased to exist. Recursion makes the difference visible without relying on a particular stack layout.</p>
+<section class="chapter" aria-labelledby="three-different-questions"><h2 id="three-different-questions">Three Different Questions</h2>
+<p><strong>Scope</strong> defines where an identifier is visible in the source code. <strong>Storage duration</strong> specifies the duration for which an object's memory is allocated. <strong>Object lifetime</strong> is the period during which the object exists and its memory is guaranteed to be accessible. <strong>Linkage</strong> answers the fourth question: do declarations in different places refer to the same entity? The lesson on linking returns to this distinction.</p>
+<p>In Python, a reference typically keeps an object alive according to the runtime environment's memory management model. In C, a pointer does not extend the <strong>lifetime</strong> of an object. Once the object’s lifetime ends, the old pointer no longer grants access, even if the underlying bytes remain unchanged.</p>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Storage Duration</th>
+<th>Typical Case</th>
+<th>When Lifetime Ends</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Automatic</td>
+<td>Local variable without <code>static</code>, function parameter</td>
+<td>When the corresponding block exits</td>
+</tr>
+<tr>
+<td>Static</td>
+<td>Object at the file level or local variable with <code>static</code></td>
+<td>When the program terminates</td>
+</tr>
+<tr>
+<td>Allocated</td>
+<td>Object in memory from <code>malloc</code></td>
+<td>When <code>free</code> or a successful <code>realloc</code> ends the old allocation</td>
+</tr>
+<tr>
+<td>Thread</td>
+<td><code>_Thread_local</code> in C17</td>
+<td>When the corresponding thread terminates</td>
+</tr>
+</tbody>
+</table></div>
+<p>The table row about automatic storage refers to ordinary objects that are not variable-length arrays. For VLA, the start of the object's lifetime is associated with the declaration. Recursive calls create a new instance of an automatic object. A static object without an explicit initializer receives zero initialization: arithmetic zeros, null pointers, and corresponding initialization of nested elements. An uninitialized automatic scalar variable does not have this property.</p>
+</section><section class="chapter" aria-labelledby="stack-and-heap--implementation-model"><h2 id="stack-and-heap--implementation-model">Stack and Heap – Implementation Model</h2>
+<p>A typical <strong>stack frame</strong> contains the data for a specific function call: parts of local variables, saved registers, return information, and other details according to the ABI. Multiple frames are active in recursive calls. An optimizer may remove a frame, inline a function, or place a variable in a register. ISO C does not require a physical <strong>stack</strong> and does not specify its growth direction.</p>
+<p><strong>Heap</strong> – a common term for an area or mechanism for dynamic memory allocation. <code>malloc</code> can use internal areas of the memory allocator, memory regions provided by the operating system, and caches. <code>free</code> returns the allocated block to the allocator, but it is not required to immediately reduce the memory consumption visible to the operating system by the process.</p>
+<figure class="lesson-diagram" aria-labelledby="diagram-caption"><div class="diagram-card">main: automatic pointer p</div><div class="diagram-grid"><div class="diagram-card"><strong>Call chain</strong><ol class="diagram-flow"><li><div class="diagram-card">visit at depth 2: local variable</div></li><li><div class="diagram-card">visit at depth 1: another variable</div></li><li><div class="diagram-card">visit at depth 0: a third variable</div></li></ol></div><div class="diagram-card"><strong>Points to</strong>Allocated object: lives until free</div></div><div class="diagram-card">Static counter: entire program execution</div><figcaption id="diagram-caption">Three different lifetimes</figcaption></figure>
+<p>Returning <code>&amp;local</code> from a function does not preserve the local variable. After the return, the calling side cannot use this pointer as a pointer to a valid object. Return the value, store it in the memory of the calling side, or return a pre-allocated block with an agreement on who will call <code>free</code>.</p>
+<p>A local variable with <code>static</code> survives the return from a function, but creates a shared state: multiple and concurrent calls require separate design. This is not a universal replacement for dynamic memory allocation.</p>
+<h3 id="how-to-check-the-returned-pointer">How to check the returned pointer</h3>
+<p>Not only ask &quot;Where is the pointer declared?&quot;, but also &quot;When will the object it points to cease to exist?&quot;. In <code>int *identity(int *p) { return p; }</code>, the pointer <code>p</code> disappears upon return, but the <strong>value</strong> of the pointer is returned, and the object of the calling side remains valid. However, in a function that returns the address of its own local variable, the variable in which the calling code receives the result may still be valid, but the original object may have already ceased to exist.</p>
+<p>This question helps in choosing the API. If the caller only needs the result of the calculation, return the value. If a buffer needs to be filled, let the caller provide it and specify its size. If the size is not known in advance and the function allocates the block itself, agree on who will free it. Returning a pointer to a local <code>static</code> variable preserves the lifetime, but does not create a new object for each request: two consecutive calls can access the same state.</p>
+</section><section class="chapter" aria-labelledby="track-three-calls-not-one-local-variable"><h2 id="track-three-calls-not-one-local-variable">Track three calls, not one local variable</h2>
+<p>Trace <code>visit(2)</code> in <a href="../src/07_lifetime.c">the lifetime demo</a>. When <code>visit(0)</code> enters, there are three live <code>local</code> objects, one for each invocation, with values 2, 1, and 0. The same source name selects a different object in each invocation. When the innermost call returns, its object stops existing, but the other two are still live. The leave lines therefore report 0, then 1, then 2, regardless of the printed addresses.</p>
+<p>Compare that with <code>counter</code> in <code>next_id</code>. Its name is usable only inside that function, yet both calls access the same object. Returning the counter’s value gives callers independent values; returning its address instead would let them share a single changing object. Scope alone tells you neither whether a returned address is valid nor whether two calls return independent results.</p>
+<p><strong>Try it:</strong> If you changed <code>visit</code> to use a <code>static unsigned int local;</code> and assigned <code>local = depth</code> on each entry, what values would the leave lines print? Which lifetime problem would this change solve, and what would it break?</p>
+<details>
+<summary>Check your reasoning</summary>
+<p>All three would print 0: the inner call overwrites the same object that its callers use. An address to the static object would survive the return, but it would no longer identify per-call storage.</p>
+</details>
+</section><section class="chapter" aria-labelledby="practice"><h2 id="practice">Practice</h2>
+<p><a href="../src/07_lifetime.c">07_lifetime.c</a> prints the addresses of local variables in three recursive calls and the values of the static counter in consecutive calls.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make build/07_lifetime
+./build/07_lifetime
+</code></pre>
+<p>Expect <code>ids=1,2</code>, with calls entering at depths 2→1→0 and returning at depths 0→1→2. Do not assume that this run guarantees a specific direction of stack growth.</p>
+<ol>
+<li>Remove the <code>static</code> keyword, adding an initializer <code>counter = 0U</code>. Predict the values of the counter.</li>
+<li>Draw the lifetime diagrams for the function that returns a pointer from <code>malloc</code>.</li>
+<li>Can a variable be out of scope while the object remains alive? Provide an example.</li>
+</ol>
+<details>
+<summary>Self-check</summary>
+<p>The automatic counter resets to zero with each call, so the values will become 1, 1. The local pointer variable within the memory allocation function disappears, while the allocated block remains with the calling function. A local variable with <code>static</code> persists even when its name is inaccessible from other functions.</p>
+</details>
+<p><strong>Further reading:</strong> Chapter 2, <em>Scope</em>, <em>Storage Duration</em>, <em>Storage Class</em>; Chapter 6, <em>The Heap and Memory Managers</em>.</p>
+</section><footer class="footer"><a href="06-arrays.html">← 06. Arrays, Array Decay, and Pointer Arithmetic</a><a href="08-allocation.html">Next: 08. Allocation, Reallocation, and Ownership</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

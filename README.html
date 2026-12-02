@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>C for Python Developers</title><script src="./assets/theme.js"></script><link rel="stylesheet" href="./assets/design-system.css"><link rel="stylesheet" href="./assets/course.css"><script src="./assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="./README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#how-to-use-the-course"><span>01</span>How to use the course</a></li><li><a href="#quick-start"><span>02</span>Quick start</a></li><li><a href="#lessons"><span>03</span>Lessons</a></li><li><a href="#where-to-find-core-concepts"><span>04</span>Where to find core concepts</a></li><li><a href="#how-to-tell-youre-done"><span>05</span>How to tell you’re done</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="c-for-python-developers">C for Python Developers</h1>
+<p class="lede">In Python, you can append to a list without knowing where its storage lives. In C, you decide how much memory to allocate, who owns it, and when to release it. This English-language course is for programmers who know Python and want to understand those decisions. It focuses on types, data representation, memory, function contracts, and how programs are built.</p>
+</header><p>The course draws on Robert C. Seacord’s <em>Effective C</em>, 2nd edition, and Jens Gustedt’s <em>Modern C</em>, 3rd edition. Both books are available as EPUB and PDF in <a href="./books">books</a>. The <a href="lessons/book-map.html">reading map</a> points to the sections used in each lesson. You don’t need to read either book before starting.</p>
+<section class="chapter" aria-labelledby="how-to-use-the-course"><h2 id="how-to-use-the-course">How to use the course</h2>
+<p>Work through the lessons in order. Allow roughly 45–90 minutes per lesson and several sessions for the final project. For each worked example, write down the relevant state (types, initialized elements, owners, or ordered events) before running the demo. Try the variation without looking at the answer, then explain which rule made the outcome change. Save new practice files under <code>src</code>, for example in <code>src/exercises</code>.</p>
+<p>Don’t just memorize the output. Ask which type an expression is evaluated in, which objects are still alive, or which event makes data visible to another thread. Then change one condition, such as an array bound, an input value, or the order of operations, and explain why the result does or doesn’t change.</p>
+<p>The main track uses <strong>C17</strong>. A separate lesson covers <strong>C23</strong>, so you don’t need full C23 support for the other examples. The examples use the standard C library and are intended for macOS or Linux with Clang or GCC and GNU Make. The checks use Python 3. On Windows, use WSL; the course does not cover building directly with MSVC.</p>
+</section><section class="chapter" aria-labelledby="quick-start"><h2 id="quick-start">Quick start</h2>
+<p>Run the commands from the repository root:</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">cc --version
+make --version
+python3 --version
+make
+./build/01_intro
+make build/test_project
+./build/test_project
+</code></pre>
+<p>The <a href="./Makefile">Makefile</a> defines the build targets. <code>make</code> builds the main examples. The <code>make check</code> target is intended to run them and check integer parsing, dynamic array growth, and command-line behavior. The C code you’ll study is all in <code>src</code>.</p>
+<p><strong>Checkout note:</strong> The Makefile references <code>tools/check.py</code>, which is not included in this checkout. The examples still build, and you can run the project’s C unit tests directly with <code>make build/test_project</code> followed by <code>./build/test_project</code>.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make build/06_arrays
+./build/06_arrays
+make check-sanitize
+make c23
+./build/c23/16_c23
+./build/c23/16_checked
+</code></pre>
+<p><code>make check-sanitize</code> uses AddressSanitizer and UndefinedBehaviorSanitizer in a separate build directory, <code>build/sanitize</code>. The C23 examples need compiler and header support; see <a href="lessons/16-c23.html">lesson 16</a>. The deliberately faulty programs are built separately with <code>make ub</code> and run manually as described in <a href="lessons/15-debugging.html">lesson 15</a>.</p>
+<p>When changing build flags, use a new build directory, for example <code>make BUILD=build/release CFLAGS='-O2 -g' check</code>. Make doesn’t track flag changes as dependencies. Select a compiler with <code>make CC=clang</code>, or set <code>CC</code> to the executable name of the GCC version you installed.</p>
+</section><section class="chapter" aria-labelledby="lessons"><h2 id="lessons">Lessons</h2>
+<p>Use these checkpoints to decide whether to move on. A working run is a start; at each checkpoint, explain why the result follows from the program’s rules.</p>
+<ol>
+<li><strong>Values and execution (01–03).</strong> Trace evaluation, including the type of an operation and the statements that actually run.</li>
+<li><strong>Memory and its contracts (04–10).</strong> Draw a buffer and its pointers. Explain which elements are in bounds, which have been initialized, and what happens to the old buffer when resizing fails.</li>
+<li><strong>From modules to a program (11–18).</strong> Follow one argument through parsing, growth, sorting, and cleanup. Then show where the path changes on bad input.</li>
+<li><strong>Concurrency and other extensions (19–27).</strong> Draw the events that make a result visible across threads. Use the advanced chapters to extend the project’s treatment of formats, resource limits, and interfaces.</li>
+</ol>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Lesson</th>
+<th>Practice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>01</td>
+<td><a href="lessons/01-model-and-tools.html">The C model and your first build</a></td>
+<td><a href="./src/01_intro.c">Introductory example</a></td>
+</tr>
+<tr>
+<td>02</td>
+<td><a href="lessons/02-numbers.html">Integers, bits, conversions, and floating point</a></td>
+<td><a href="./src/02_integers.c">Numbers</a></td>
+</tr>
+<tr>
+<td>03</td>
+<td><a href="lessons/03-expressions.html">Expressions, functions, and control flow</a></td>
+<td><a href="./src/03_expressions.c">Expressions</a></td>
+</tr>
+<tr>
+<td>04</td>
+<td><a href="lessons/04-objects-addresses.html">Objects, addresses, and <code>sizeof</code></a></td>
+<td><a href="./src/04_addresses.c">Addresses</a></td>
+</tr>
+<tr>
+<td>05</td>
+<td><a href="lessons/05-pointers.html">Pointers, dereferencing, and <code>const</code></a></td>
+<td><a href="./src/05_pointers.c">Pointers</a></td>
+</tr>
+<tr>
+<td>06</td>
+<td><a href="lessons/06-arrays.html">Arrays and array-to-pointer conversion</a></td>
+<td><a href="./src/06_arrays.c">Arrays</a></td>
+</tr>
+<tr>
+<td>07</td>
+<td><a href="lessons/07-lifetime.html">Scope, lifetime, the stack, and the heap</a></td>
+<td><a href="./src/07_lifetime.c">Lifetime</a></td>
+</tr>
+<tr>
+<td>08</td>
+<td><a href="lessons/08-allocation.html"><code>malloc</code>, <code>free</code>, <code>realloc</code>, and ownership</a></td>
+<td><a href="./src/08_allocation.c">Allocation</a></td>
+</tr>
+<tr>
+<td>09</td>
+<td><a href="lessons/09-strings.html">Strings, buffers, and UTF-8</a></td>
+<td><a href="./src/09_strings.c">Strings</a></td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="lessons/10-struct-layout.html">Structs, alignment, enums, and unions</a></td>
+<td><a href="./src/10_layout.c">Data layout</a></td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="lessons/11-io-errors.html">I/O, parsing, and error handling</a></td>
+<td><a href="./src/11_io.c">I/O</a>, <a href="./src/project/parse.c">integer parsing</a></td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="lessons/12-compilation-units.html">The preprocessor and translation units</a></td>
+<td><a href="./src/modules/main.c">Module entry point</a>, <a href="./src/modules/counter.c">implementation</a></td>
+</tr>
+<tr>
+<td>13</td>
+<td><a href="lessons/13-linker-abi.html">The linker, libraries, and the ABI</a></td>
+<td><a href="./src/13_abi.c">ABI</a>, <a href="./src/modules/counter.h">header</a></td>
+</tr>
+<tr>
+<td>14</td>
+<td><a href="lessons/14-undefined-behavior.html">Undefined behavior and effective type</a></td>
+<td><a href="./src/14_representation.c">Object representation</a></td>
+</tr>
+<tr>
+<td>15</td>
+<td><a href="lessons/15-debugging.html">Debuggers, sanitizers, and tests</a></td>
+<td><a href="./src/15_assertions.c">Assertions</a>, <a href="./src/unsafe">deliberately faulty examples</a></td>
+</tr>
+<tr>
+<td>16</td>
+<td><a href="lessons/16-c23.html">What changes in C23</a></td>
+<td><a href="./src/16_c23.c">C23</a>, <a href="./src/16_checked.c">checked arithmetic</a></td>
+</tr>
+<tr>
+<td>17</td>
+<td><a href="lessons/17-callbacks-qualifiers.html">Callbacks, qualifiers, and performance</a></td>
+<td><a href="./src/17_callbacks.c">Callbacks</a></td>
+</tr>
+<tr>
+<td>18</td>
+<td><a href="lessons/18-project.html">Project: A command-line tool with a dynamic array</a></td>
+<td><a href="./src/project/main.c">Project</a>, <a href="./src/project/test_project.c">tests</a></td>
+</tr>
+<tr>
+<td>19</td>
+<td><a href="lessons/19-threads-atomics.html">Threads and atomic operations</a></td>
+<td><a href="./src/19_threads.c">Threads</a>, built with <code>make threads</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>Lessons 20–27 build on the main track:</p>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>No.</th>
+<th>Advanced lesson</th>
+<th>Practice</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>20</td>
+<td><a href="lessons/20-runtime-numerics.html">Numerical functions, time, and the process environment</a></td>
+<td>UTC timestamps and rounding modes</td>
+</tr>
+<tr>
+<td>21</td>
+<td><a href="lessons/21-stream-formats.html">Text and binary streams</a></td>
+<td><a href="./src/21_binary.c">Binary records</a>, decoding UTF-8 across chunk boundaries</td>
+</tr>
+<tr>
+<td>22</td>
+<td><a href="lessons/22-generic-interfaces.html">Variadic and generic interfaces</a></td>
+<td>Call-site logging and <code>_Generic</code></td>
+</tr>
+<tr>
+<td>23</td>
+<td><a href="lessons/23-storage-extensions.html">Runtime sizes and C23 additions</a></td>
+<td>Dynamic matrices and fixed underlying enum types</td>
+</tr>
+<tr>
+<td>24</td>
+<td><a href="lessons/24-control-concurrency.html">Nonlocal jumps, signals, and synchronization</a></td>
+<td><a href="./src/24_mailbox.c">Producer and consumer</a>, release/acquire publication</td>
+</tr>
+<tr>
+<td>25</td>
+<td><a href="lessons/25-engineering.html">Style, components, and diagnostics</a></td>
+<td>Static analysis and profiling array traversal</td>
+</tr>
+<tr>
+<td>26</td>
+<td><a href="lessons/26-recursive-descent.html">Recursive descent</a></td>
+<td><a href="./src/26_groups.c">Parsing nested groups</a>, errors and depth limits</td>
+</tr>
+<tr>
+<td>27</td>
+<td><a href="lessons/27-thread-lifecycle.html">Thread lifecycle and memory consistency</a></td>
+<td><a href="./src/27_detached.c">Detached threads</a>, liveness and memory orders</td>
+</tr>
+</tbody>
+</table></div>
+</section><section class="chapter" aria-labelledby="where-to-find-core-concepts"><h2 id="where-to-find-core-concepts">Where to find core concepts</h2>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Concept</th>
+<th>Lesson</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Integer representation</td>
+<td>02</td>
+</tr>
+<tr>
+<td>Addresses and <code>sizeof</code></td>
+<td>04</td>
+</tr>
+<tr>
+<td>Pointers</td>
+<td>05</td>
+</tr>
+<tr>
+<td>Arrays and array decay</td>
+<td>06</td>
+</tr>
+<tr>
+<td>Stack, stack frames, heap, and object lifetime</td>
+<td>07–08</td>
+</tr>
+<tr>
+<td><code>malloc</code> and <code>free</code></td>
+<td>08</td>
+</tr>
+<tr>
+<td>Structs and alignment</td>
+<td>10</td>
+</tr>
+<tr>
+<td>Translation units</td>
+<td>12</td>
+</tr>
+<tr>
+<td>The linker and ABI</td>
+<td>13</td>
+</tr>
+<tr>
+<td>Undefined behavior</td>
+<td>14–15</td>
+</tr>
+</tbody>
+</table></div>
+<p>For definitions and lesson links, see the <a href="lessons/glossary.html">glossary</a>. For further reading and how the lessons draw on the two books, see the <a href="lessons/book-map.html">reading map</a>.</p>
+</section><section class="chapter" aria-labelledby="how-to-tell-youre-done"><h2 id="how-to-tell-youre-done">How to tell you’re done</h2>
+<p>You should be able to explain why an array and a pointer can have different sizes, trace ownership and lifetime through a program, spot a multiplication that could overflow before <code>malloc</code>, distinguish a compiler error from a linker error, and fix the cause of a sanitizer report. Then extend the final project to read numbers from a file without breaking its contracts or checks.</p>
+</section><footer class="footer"><a href="lessons/01-model-and-tools.html">Next: 01. The C Model and Your First Build</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>27. Thread Lifecycle, Liveness, and Sequential Consistency</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#a-counter-per-thread-a-shared-completion-protocol"><span>01</span>A counter per thread, a shared completion protocol</a></li><li><a href="#liveness-who-can-take-the-next-step"><span>02</span>Liveness: Who can take the next step?</a></li><li><a href="#what-makes-writes-visible"><span>03</span>What makes writes visible?</a></li><li><a href="#one-total-order-an-experiment-with-two-atomics"><span>04</span>One total order: an experiment with two atomics</a></li><li><a href="#separate-result-readiness-from-thread-termination"><span>05</span>Separate result readiness from thread termination</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="27-thread-lifecycle-liveness-and-sequential-consistency">27. Thread Lifecycle, Liveness, and Sequential Consistency</h1>
+<p class="lede"><a href="26-recursive-descent.html">Previous</a> · <a href="../README.html">Course</a> · <a href="book-map.html">Reading map</a></p>
+</header><p>In <a href="24-control-concurrency.html">lesson 24</a>, a thread passed a value, and <code>join</code> told the caller when the thread finished. What if you cannot use <code>join</code>? Then you have to answer three questions independently: <strong>when is the result ready</strong>, <strong>who still uses the context</strong>, and <strong>what makes the changes visible to the reader</strong>?</p>
+<section class="chapter" aria-labelledby="a-counter-per-thread-a-shared-completion-protocol"><h2 id="a-counter-per-thread-a-shared-completion-protocol">A counter per thread, a shared completion protocol</h2>
+<p>An object declared with <code>_Thread_local</code> in C17, or <code>thread_local</code> in C23, has a separate instance in each thread. In <a href="../src/27_detached.c">27_detached.c</a>, two workers each increment their own counter twice. Each sees the sequence 1, 2, while the main thread’s counter stays at 42. Don’t pass a pointer to a thread-local object as shared storage. Access from another thread is implementation-defined, and the object’s lifetime ends when its thread terminates. ISO C provides <code>tss_create</code>, <code>tss_set</code>, and thread-exit destructors for dynamic thread-specific bindings. This is a separate interface, not a destructor for an ordinary <code>_Thread_local</code> variable.</p>
+<p>The example creates detached POSIX threads with <code>PTHREAD_CREATE_DETACHED</code>. Their system resources are released on termination, and you cannot use <code>pthread_join</code> on them. For a running joinable thread, you can choose <code>pthread_detach</code> instead of <code>pthread_join</code>. ISO C provides <code>thrd_detach</code> for the same purpose. Neither detaching a thread nor allowing its function to return establishes a protocol for reading its result.</p>
+<p>The main thread waits until the mutex-protected counter <code>remaining</code> reaches zero. Each worker writes its result, decrements the counter, and notifies the waiter. After it releases the mutex, it no longer uses its job. The main thread can therefore safely read and then destroy the array of jobs once it leaves the wait, <strong>without assuming</strong> that both workers have finished all system cleanup. For complex contexts, keeping a <code>join</code> is usually simpler. Don’t detach a thread just to avoid waiting. Returning from <code>main</code> terminates the whole process. Calling <code>pthread_exit</code> terminates only the calling thread and does not extend the lifetime of its local variables.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make LDLIBS=-pthread build/27_detached
+./build/27_detached
+</code></pre>
+<p>Expect <code>workers=12,12 main=42</code>. The output shows that the counters are independent. The protocol explains why the job storage remains available until its last use.</p>
+<p>Imagine reading the results in <code>main</code> immediately after creating the workers. The job array is still alive, but the result writes no longer happen before the reads. That is a different error from freeing the array too early. In the correct protocol, a worker writes its result and records completion under the mutex. The main thread acquires the same mutex, observes zero remaining jobs, and can read the data. Check both requirements: the memory is still alive, and each write is ordered before its read.</p>
+</section><section class="chapter" aria-labelledby="liveness-who-can-take-the-next-step"><h2 id="liveness-who-can-take-the-next-step">Liveness: Who can take the next step?</h2>
+<p>Freedom from data races does not guarantee progress. Reason through these cases without running code that can hang:</p>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>State</th>
+<th>Why progress stopped</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Thread A holds lock L and waits for R. Thread B holds R and waits for L.</td>
+<td>There is a cycle: neither thread can release its first lock.</td>
+<td>Acquire L before R on <strong>every</strong> path. This breaks the cycle but does not guarantee fair scheduling.</td>
+</tr>
+<tr>
+<td>The queue is empty, consumers are waiting, and the last producer has left.</td>
+<td>No thread remains to make the predicate “data is available” true.</td>
+<td>Set <code>closed</code> under the mutex and wake all waiters. Wait only while the queue is empty and open. Drain any queued elements before reporting closure.</td>
+</tr>
+</tbody>
+</table></div>
+<p>For a timed wait, set one absolute deadline for the whole operation and reuse it after each wake-up. A fresh deadline on every iteration may never expire. Use the condition variable’s configured clock. On timeout, recheck the predicate under the mutex because it may have changed at the deadline. A timeout does not prove deadlock. It bounds the wait and gives you a chance to handle failure.</p>
+<p><strong>Self-check:</strong> Both threads now use <code>mtx_trylock</code> for the second lock. If it fails, each releases the first lock and immediately retries. Can both threads keep running without finishing? Yes. If their retries line up, they can repeatedly yield to each other. That is <strong>livelock</strong>, not waiting on a held lock. A fixed acquisition order prevents this pattern but still does not guarantee that a particular thread will acquire a constantly contested lock. That lack of progress is called starvation.</p>
+</section><section class="chapter" aria-labelledby="what-makes-writes-visible"><h2 id="what-makes-writes-visible">What makes writes visible?</h2>
+<p>The table uses ISO C names. In the POSIX examples, the corresponding <code>pthread_*</code> operations handle creation, joining, mutexes, condition variables, and one-time initialization.</p>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Publishing event</th>
+<th>Observing event</th>
+<th>What is ordered</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Successful creation with <code>thrd_create</code></td>
+<td>The new thread enters its start function</td>
+<td>The new thread can see writes before creation. Subsequent changes need separate synchronization.</td>
+</tr>
+<tr>
+<td>Thread termination, including thread-specific storage cleanup</td>
+<td>A successful <code>thrd_join</code> of that thread</td>
+<td>The joiner can see the worker’s results. Joining one thread does not order an unrelated third thread.</td>
+</tr>
+<tr>
+<td>Completion of the <code>call_once</code> initializer</td>
+<td>Another call with the same flag returns</td>
+<td>Initialization is complete. Later changes are not automatically protected.</td>
+</tr>
+<tr>
+<td><code>mtx_unlock</code>, or releasing the lock inside <code>cnd_wait</code></td>
+<td>The next successful acquisition of the same lock, including on return from the wait</td>
+<td>Writes made while holding the mutex are visible to its next owner. Notification wakes a waiter; the mutex publishes the state.</td>
+</tr>
+<tr>
+<td>Deallocation of a memory region</td>
+<td>A subsequent allocation of <strong>the same</strong> region by the standard allocator</td>
+<td>The allocator’s actions on the region are ordered. The previous object’s lifetime ended; its contents cannot be read. This is not a channel for passing user data.</td>
+</tr>
+</tbody>
+</table></div>
+<p>Compare the table with the code: the wait for <code>remaining == 0</code> communicates state through the mutex. Calling <code>pthread_detach</code> does not replace any operation in the table.</p>
+</section><section class="chapter" aria-labelledby="one-total-order-an-experiment-with-two-atomics"><h2 id="one-total-order-an-experiment-with-two-atomics">One total order: an experiment with two atomics</h2>
+<p>Both atomic objects start at zero. The first worker stores <code>x = 1</code> and loads <code>y</code>; the second stores <code>y = 1</code> and loads <code>x</code>. Operations with <code>memory_order_relaxed</code> are atomic but don’t impose a common order across the two objects, so both loads can return 0. Even a release store and acquire load in each thread allow this outcome. Loads that read zero do not observe either release store and do not establish the necessary relationships.</p>
+<p>If <strong>all four</strong> operations use <code>memory_order_seq_cst</code>, they are in one total order consistent with each thread’s order. For the first worker to see 0, its load of <code>y</code> must precede the store <code>y = 1</code>. For the second worker to see 0, its load of <code>x</code> must precede the store <code>x = 1</code>. Together those requirements form a cycle:</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-text">write x=1 → read y=0 → write y=1 → read x=0 → write x=1
+</code></pre>
+<p>A single total order cannot contain a cycle. The outcome 0/0 is therefore forbidden for this sequentially consistent version, although other results are possible. Don’t assume the same guarantee when mixing in weaker operations.</p>
+<p>Save this as <code>src/exercises/store_buffer.c</code> and build it with <code>cc -std=c17 -O2 -pthread src/exercises/store_buffer.c -o build/store_buffer</code>.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-c">#include &lt;pthread.h&gt;
+#include &lt;stdatomic.h&gt;
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+
+static atomic_int cells[2];
+static int seen[2];
+static memory_order order;
+
+static void check(int error)
+{
+    if (error != 0) {
+        fprintf(stderr, &quot;pthread error %d\n&quot;, error);
+        exit(EXIT_FAILURE);
+    }
+}
+
+static void *observe(void *context)
+{
+    unsigned i = *(const unsigned *)context;
+    atomic_store_explicit(&amp;cells[i], 1, order);
+    seen[i] = atomic_load_explicit(&amp;cells[1U - i], order);
+    return NULL;
+}
+
+static unsigned run_test(memory_order chosen)
+{
+    unsigned both_zero = 0;
+    order = chosen;
+    for (unsigned trial = 0; trial &lt; 200; ++trial) {
+        pthread_t left, right;
+        unsigned ids[] = {0, 1};
+        atomic_store_explicit(&amp;cells[0], 0, memory_order_relaxed);
+        atomic_store_explicit(&amp;cells[1], 0, memory_order_relaxed);
+        check(pthread_create(&amp;left, NULL, observe, &amp;ids[0]));
+        check(pthread_create(&amp;right, NULL, observe, &amp;ids[1]));
+        check(pthread_join(left, NULL));
+        check(pthread_join(right, NULL));
+        both_zero += seen[0] == 0 &amp;&amp; seen[1] == 0;
+    }
+    return both_zero;
+}
+
+int main(void)
+{
+    unsigned relaxed = run_test(memory_order_relaxed);
+    unsigned sequential = run_test(memory_order_seq_cst);
+    printf(&quot;both zero: relaxed=%u seq_cst=%u\n&quot;, relaxed, sequential);
+    return sequential == 0 ? EXIT_SUCCESS : EXIT_FAILURE;
+}
+</code></pre>
+<p>Here <code>join</code> makes <code>seen[]</code> visible to <code>main</code>, but it cannot change loads that already took place. The test must report <code>seq_cst=0</code>. It might also report <code>relaxed=0</code>: the scheduler and hardware need not show every allowed outcome, and 200 runs do not replace reasoning about memory order.</p>
+<p><strong>Further reading:</strong> Modern C, §§20.3, 20.6–20.7, 21.1–21.4. <strong>Language rules:</strong> <a href="https://www.open-std.org/jtc1/sc22/wg14/www/docs/n3096.pdf">WG14 N3096 draft, §§7.17.3 and 7.28</a>.</p>
+</section><section class="chapter" aria-labelledby="separate-result-readiness-from-thread-termination"><h2 id="separate-result-readiness-from-thread-termination">Separate result readiness from thread termination</h2>
+<p>In <a href="../src/27_detached.c">the detached-thread demo</a>, start with <code>remaining = 2</code>. If the second worker finishes its result first, it writes slot 1 and decrements the counter to 1 under the mutex. The main thread may wake, but it still waits because only one result is promised ready. The first worker then writes slot 0 and decrements the counter to zero. Only after reacquiring the mutex can the main thread act on that zero and read both slots. The order in which the threads happen to run does not dictate the order of the slots.</p>
+<p>What zero means depends on the code around the decrement. Here each result was written before the decrement, and neither worker uses its slot after unlocking. Main can use or release the result storage without proving both detached threads have terminated. If more work were added after unlocking, that decision would depend on what the extra work touches.</p>
+<p><strong>Try it:</strong> Imagine a worker logs the value through <code>*result</code> after releasing the lock. Would waiting for <code>remaining == 0</code> still be enough for the caller to reclaim the slot?</p>
+<details>
+<summary>Check your reasoning</summary>
+<p>No. The worker could still read the slot after the caller reclaims it. Finish all uses before publishing completion, or copy the value to a worker-local variable while the slot is still known to be live.</p>
+</details>
+</section><footer class="footer"><a href="26-recursive-descent.html">← 26. Recursive Descent: Parsing Nested Groups</a><a href="book-map.html">Next: Reading Map and Sources</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>

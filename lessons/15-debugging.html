@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A C programming course for developers who know Python."><meta name="theme-color" content="#f7f5ef"><title>15. Debuggers, Sanitizers, and Tests</title><script src="../assets/theme.js"></script><link rel="stylesheet" href="../assets/design-system.css"><link rel="stylesheet" href="../assets/course.css"><script src="../assets/design-system.js" defer></script></head>
+<body><a class="skip" href="#main">Skip to content</a><header class="site-header"><a class="brand" href="../README.html">C<span> / </span>Python</a><span class="edition">C for Python Developers</span><button type="button" class="theme-toggle js-only" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode" aria-pressed="false"><svg class="theme-sun" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg><svg class="theme-moon" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 13.1A9 9 0 0 1 10.9 3.2a9 9 0 1 0 9.9 9.9Z"/></svg></button></header><div class="layout"><aside><div class="menu-heading"><p class="nav-title eyebrow">On this page</p><button type="button" class="menu-toggle js-only" id="menu-toggle" aria-label="Hide contents" title="Hide contents" aria-expanded="true" aria-controls="lesson-menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path class="menu-chevron" d="m16 9-3 3 3 3"/></svg></button></div><nav id="lesson-menu" aria-label="On this page"><ol><li><a href="#choose-the-right-tool"><span>01</span>Choose the right tool</a></li><li><a href="#sanitizers"><span>02</span>Sanitizers</a></li><li><a href="#inspect-a-stack-frame-in-a-debugger"><span>03</span>Inspect a stack frame in a debugger</a></li><li><a href="#make-a-regression-test-before-fixing-the-loop"><span>04</span>Make a regression test before fixing the loop</a></li><li><a href="#exercises"><span>05</span>Exercises</a></li></ol></nav></aside><main id="main"><header class="hero"><h1 id="15-debuggers-sanitizers-and-tests">15. Debuggers, Sanitizers, and Tests</h1>
+<p class="lede"><a href="14-undefined-behavior.html">Previous</a> · <a href="../README.html">Course</a> · <a href="16-c23.html">Next</a></p>
+</header><p>A sanitizer report can point to a bad access. A correct-looking memory trace cannot tell you that a maximum is wrong. Start with the contract, then choose a test or tool that can expose the particular failure.</p>
+<section class="chapter" aria-labelledby="choose-the-right-tool"><h2 id="choose-the-right-tool">Choose the right tool</h2>
+<p>Compiler warnings catch some problems during translation. <strong>Static analysis</strong> examines execution paths without running the program normally; it can report false positives or miss problems. <strong>Dynamic analysis</strong> sees only the paths actually executed. Tests define scenarios you can check, and a <strong>debugger</strong> lets you inspect a specific execution.</p>
+<p>In C, <code>assert(condition)</code> checks a programmer-defined invariant and can terminate the process with <code>abort</code>. If <code>NDEBUG</code> is defined, the expression is not evaluated. Don’t put required work such as allocating memory, doing I/O, or updating a counter inside <code>assert</code>. User input and expected resource failures need ordinary error handling. Use <code>_Static_assert</code> in C17 or <code>static_assert</code> in C23 for a compile-time condition.</p>
+<p>The example <a href="../src/15_assertions.c">15_assertions.c</a> finds a maximum, rejects empty input separately, and checks the result. It calls the function <strong>before the assertion</strong>, so disabling assertions does not skip the calculation.</p>
+<p>Rejecting an empty input is part of the example’s public contract, not a reason to abort: any build can receive empty input. In a demonstration with a known answer, an assertion can instead check an assumption made by the author. For a regression test that must run even with <code>-DNDEBUG</code>, see <code>CHECK</code> in <a href="../src/project/test_project.c">test_project.c</a>. It runs independently of <code>assert</code>. Choose the tool according to what caused the failure and who needs to handle it.</p>
+</section><section class="chapter" aria-labelledby="sanitizers"><h2 id="sanitizers">Sanitizers</h2>
+<p>A <strong>sanitizer</strong> inserts checks that run when the program runs. <strong>AddressSanitizer (ASan)</strong> detects errors such as out-of-bounds accesses and use-after-free. <strong>UndefinedBehaviorSanitizer (UBSan)</strong> checks selected kinds of undefined behavior, including signed overflow and some alignment errors. Neither verifies every ISO C rule. A clean report does not prove there is no UB: uninitialized reads and type-rule violations can go undetected. Leak detection depends on the platform and runtime settings. See <a href="https://clang.llvm.org/docs/AddressSanitizer.html">ASan</a> and <a href="https://clang.llvm.org/docs/UndefinedBehaviorSanitizer.html">UBSan</a> for options and supported checks.</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">make check
+make check-sanitize
+make ub
+</code></pre>
+<p>The check targets need the repository’s Python runner. The final command is independent and <strong>only builds</strong> the intentionally faulty programs. Run those examples one at a time:</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-sh">./build/ub_bounds
+./build/ub_lifetime
+./build/ub_overflow
+</code></pre>
+<div class="table-scroll" role="region" aria-label="Table" tabindex="0"><table>
+<thead>
+<tr>
+<th>Example</th>
+<th>Violation</th>
+<th>What to look for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="../src/unsafe/out_of_bounds.c">out_of_bounds.c</a></td>
+<td>Reads index 2 from an allocation for two <code>int</code> elements.</td>
+<td>ASan <code>heap-buffer-overflow</code></td>
+</tr>
+<tr>
+<td><a href="../src/unsafe/use_after_free.c">use_after_free.c</a></td>
+<td>Uses a pointer copy after the owner frees the block.</td>
+<td>ASan <code>heap-use-after-free</code></td>
+</tr>
+<tr>
+<td><a href="../src/unsafe/signed_overflow.c">signed_overflow.c</a></td>
+<td><code>INT_MAX + 1</code></td>
+<td>UBSan <code>signed integer overflow</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>A nonzero exit status is expected. Addresses and stack traces vary by environment. The files are marked as deliberate UB examples and are excluded from the regular build and <code>check</code>. Do not interpret their observed behavior as something C guarantees.</p>
+<figure class="lesson-diagram" aria-labelledby="diagram-caption"><ol class="diagram-flow"><li><div class="diagram-card">Sanitizer report</div></li><li><div class="diagram-card">First invalid operation</div></li><li><div class="diagram-card">Allocation, deallocation, index, or type</div></li><li><div class="diagram-card">Fix the contract</div></li><li><div class="diagram-card">Add a regression test and run again</div></li></ol><figcaption id="diagram-caption">From a sanitizer report to a regression test</figcaption></figure>
+</section><section class="chapter" aria-labelledby="inspect-a-stack-frame-in-a-debugger"><h2 id="inspect-a-stack-frame-in-a-debugger">Inspect a stack frame in a debugger</h2>
+<p>LLDB is usually available on macOS. After <code>make build/07_lifetime</code>, start it with <code>lldb ./build/07_lifetime</code> and run these debugger commands:</p>
+<pre tabindex="0" role="region" aria-label="Code example"><code class="language-text">breakpoint set --name visit
+run
+frame variable
+thread backtrace
+next
+continue
+quit
+</code></pre>
+<p>On Linux, the corresponding GDB session starts with <code>gdb ./build/07_lifetime</code>, then <code>break visit</code>, <code>run</code>, <code>info locals</code>, <code>backtrace</code>, <code>next</code>, <code>continue</code>, and <code>quit</code>. The operating system may require permission to debug. An optimized build can make some local variables unavailable or remove them altogether. That does not mean the source ran incorrectly.</p>
+</section><section class="chapter" aria-labelledby="make-a-regression-test-before-fixing-the-loop"><h2 id="make-a-regression-test-before-fixing-the-loop">Make a regression test before fixing the loop</h2>
+<p>In <a href="../src/15_assertions.c"><code>find_max</code></a>, imagine a programmer starts <code>best</code> at zero instead of the first element. The test data <code>{-4, -2, -9}</code> exposes the bug: none of the three inputs beats zero, so the function would return a value that wasn’t even in the array. All its memory accesses could still be valid. A sanitizer is not designed to know the result the caller expected.</p>
+<p>The correct loop starts at index 1 with <code>best = values[0]</code>. Before each iteration, <code>best</code> is the maximum of the already inspected prefix. Comparing the next element preserves that statement, so the loop proves the right result when the prefix covers the whole array. The separate empty-input guard is needed before reading <code>values[0]</code>. That is a contract check, not a debug-only assertion.</p>
+<p><strong>Try it:</strong> Why is a one-element array containing <code>-7</code> a useful second test? What should you check on failure with <code>count == 0</code> besides the returned flag?</p>
+<details>
+<summary>Check your reasoning</summary>
+<p>The loop doesn’t run, so the singleton tests the initial value directly. On the empty case, check that the output is unchanged: <code>find_max</code> returns before writing it.</p>
+</details>
+</section><section class="chapter" aria-labelledby="exercises"><h2 id="exercises">Exercises</h2>
+<ol>
+<li>For each UB report, find the faulty line and, where applicable, where the memory was allocated or freed.</li>
+<li>Make corrected copies in <code>src/exercises</code>. For the bounds error, find a valid index. For the lifetime error, move the access before <code>free</code>. For overflow, use a checked operation.</li>
+<li>Add a regression test that would catch the original defect. Test both a normal build and a sanitizer build.</li>
+</ol>
+<details>
+<summary>Self-check</summary>
+<p>Assigning <code>owner = NULL</code> does not fix other copies of the pointer. Check bounds before access. UBSan can detect overflow in a test, but production code must prevent the invalid computation in the first place. A passing test covers that scenario, not every possible input.</p>
+</details>
+<p><strong>Further reading:</strong> Effective C, chapter 11; Modern C, §§8.8, 15.1–15.6, 16.4.</p>
+</section><footer class="footer"><a href="14-undefined-behavior.html">← 14. Undefined Behavior, Effective Type, and Aliasing</a><a href="16-c23.html">Next: 16. Modern C and C23</a><a href="#main">Back to top ↑</a></footer></main></div></body></html>
